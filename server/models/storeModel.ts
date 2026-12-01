@@ -45,7 +45,9 @@ export interface StoreSchema {
   saseConfig: SaseConfig;
 }
 
-const DATA_DIR = path.resolve(process.cwd(), "server", "data");
+const DATA_DIR = process.env.VERCEL
+  ? path.join("/tmp", "unipath-data")
+  : path.resolve(process.cwd(), "server", "data");
 const STORE_PATH = path.join(DATA_DIR, "store.json");
 
 const CATEGORY_ICONS: Record<Category, string> = {
