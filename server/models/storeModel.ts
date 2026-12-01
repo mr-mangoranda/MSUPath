@@ -1,0 +1,174 @@
+import fs from "node:fs/promises";
+import path from "node:path";
+
+export type Category =
+  | "Technology"
+  | "Agriculture"
+  | "Engineering"
+  | "Science"
+  | "Education"
+  | "Business";
+
+export type DegreeType = "Bachelor of Science" | "Bachelor of Arts";
+export type ProgramStatus = "verified" | "pending_verification" | "archived";
+
+export interface ProgramRecord {
+  id: string;
+  name: string;
+  category: Category;
+  degree: DegreeType;
+  description: string;
+  icon: string;
+  status: ProgramStatus;
+  updatedAt: string;
+}
+
+export interface SaseConfig {
+  enabled: boolean;
+  minimumNoticeScore: number;
+  guidanceHeadline: string;
+  guidanceSummary: string;
+  disclaimer: string;
+  updatedAt: string;
+}
+
+export interface AdminCredentialRecord {
+  email: string;
+  salt: string;
+  hash: string;
+  claimedAt: string;
+}
+
+export interface StoreSchema {
+  admin: AdminCredentialRecord | null;
+  programs: ProgramRecord[];
+  saseConfig: SaseConfig;
+}
+
+const DATA_DIR = path.resolve(process.cwd(), "server", "data");
+const STORE_PATH = path.join(DATA_DIR, "store.json");
+
+const CATEGORY_ICONS: Record<Category, string> = {
+  Technology: "/assets/aistudio/948b2_609ae951.svg",
+  Agriculture: "/assets/aistudio/96ac9_92bece77.svg",
+  Engineering: "/assets/aistudio/91ff5_0f987cec.svg",
+  Science: "/assets/aistudio/995ac_2640a2ee.svg",
+  Education: "/assets/aistudio/7feae_d250beaf.svg",
+  Business: "/assets/aistudio/ec234_c070364f.svg",
+};
+
+export function getDefaultIconForCategory(category: Category): string {
+  return CATEGORY_ICONS[category];
+}
+
+function createInitialStore(): StoreSchema {
+  const now = new Date().toISOString();
+  return {
+    admin: null,
+    programs: [
+      {
+        id: "prog-bsn",
+        name: "Bachelor of Science in Nursing",
+        category: "Science",
+        degree: "Bachelor of Science",
+        description: "Explore compassionate care, health, and the foundations of clinical practice.",
+        icon: "/assets/aistudio/ec234_c070364f.svg",
+        status: "pending_verification",
+        updatedAt: now,
+      },
+      {
+        id: "prog-bsa",
+        name: "Bachelor of Science in Agriculture",
+        category: "Agriculture",
+        degree: "Bachelor of Science",
+        description:
+          "Explore food systems, sustainable production, and responsible resource management.",
+        icon: "/assets/aistudio/96ac9_92bece77.svg",
+        status: "pending_verification",
+        updatedAt: now,
+      },
+      {
+        id: "prog-bsce",
+        name: "Bachelor of Science in Civil Engineering",
+        category: "Engineering",
+        degree: "Bachelor of Science",
+        description: "Explore the design of resilient structures, infrastructure, and communities.",
+        icon: "/assets/aistudio/91ff5_0f987cec.svg",
+        status: "pending_verification",
+        updatedAt: now,
+      },
+      {
+        id: "prog-bsbio",
+        name: "Bachelor of Science in Biology",
+        category: "Science",
+        degree: "Bachelor of Science",
+        description: "Understand living systems through scientific inquiry and discovery.",
+        icon: "/assets/aistudio/995ac_2640a2ee.svg",
+        status: "pending_verification",
+        updatedAt: now,
+      },
+      {
+        id: "prog-bsmath",
+        name: "Bachelor of Science in Mathematics",
+        category: "Science",
+        degree: "Bachelor of Science",
+        description: "Develop analytical thinking through mathematical ideas and problem-solving.",
+        icon: "/assets/aistudio/948b2_609ae951.svg",
+        status: "pending_verification",
+        updatedAt: now,
+      },
+      {
+        id: "prog-bapolsci",
+        name: "Bachelor of Arts in Political Science",
+        category: "Education",
+        degree: "Bachelor of Arts",
+        description: "Examine governance, public policy, and the institutions that shape society.",
+        icon: "/assets/aistudio/7feae_d250beaf.svg",
+        status: "pending_verification",
+        updatedAt: now,
+      },
+    ],
+    saseConfig: {
+      enabled: true,
+      minimumNoticeScore: 0,
+      guidanceHeadline: "Recommendations offer direction—not a decision.",
+      guidanceSummary:
+        "UniPath uses your preferred academic category to create a shortlist from the catalog. Your score is accepted as part of the experience, and official admission cutoffs should always be confirmed with the university.",
+      disclaimer:
+        "Recommendations are informational only and do not indicate or guarantee admission eligibility.",
+      updatedAt: now,
+    },
+  };
+}
+
+let writeQueue: Promise<void> = Promise.resolve();
+
+export async function readStore(): Promise<StoreSchema> {
+  await writeQueue;
+  try {
+    const raw = await fs.readFile(STORE_PATH, "utf8");
+    return JSON.parse(raw) as StoreSchema;
+  } catch {
+    const initial = createInitialStore();
+    await writeStore(initial);
+    return initial;
+  }
+}
+
+export async function writeStore(data: StoreSchema): Promise<void> {
+  const nextWrite = writeQueue.then(async () => {
+    await fs.mkdir(DATA_DIR, { recursive: true });
+    const tempPath = `${STORE_PATH}.tmp`;
+    await fs.writeFile(tempPath, JSON.stringify(data, null, 2), "utf8");
+    await fs.rename(tempPath, STORE_PATH);
+  });
+  writeQueue = nextWrite.catch(() => undefined);
+  return nextWrite;
+}
+
+export async function mutateStore<T>(updater: (draft: StoreSchema) => T | Promise<T>): Promise<T> {
+  const store = await readStore();
+  const result = await updater(store);
+  await writeStore(store);
+  return result;
+}

@@ -1,0 +1,6 @@
+{
+  "name": "UniPath",
+  "description": "Explore academic programs and find the path that matches your passion, interests, and aspirations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

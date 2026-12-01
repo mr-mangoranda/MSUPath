@@ -1,0 +1,297 @@
+import { Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { useProgramsController } from "../../controllers/useProgramsController";
+import { CATEGORIES, PROGRAM_STATUS_LABELS } from "../../models/catalogModel";
+import type { Category, ProgramRecord, ProgramStatus } from "../../models/types";
+import { AdminLayout } from "../components/AdminLayout";
+import { ConfirmModal } from "../components/ConfirmModal";
+import { ProgramFormModal } from "../components/ProgramFormModal";
+import { StatusText } from "../components/StatusText";
+
+export function AdminProgramsView() {
+  const {
+    filteredPrograms,
+    isLoading,
+    isSaving,
+    error,
+    query,
+    setQuery,
+    categoryFilter,
+    setCategoryFilter,
+    statusFilter,
+    setStatusFilter,
+    clearFilters,
+    createProgram,
+    updateProgram,
+    deleteProgram,
+  } = useProgramsController();
+
+  const [formModalOpen, setFormModalOpen] = useState(false);
+  const [editingProgram, setEditingProgram] = useState<ProgramRecord | null>(null);
+  const [deletingProgram, setDeletingProgram] = useState<ProgramRecord | null>(null);
+  const [actionError, setActionError] = useState("");
+
+  const openCreateModal = () => {
+    setEditingProgram(null);
+    setFormModalOpen(true);
+  };
+
+  const openEditModal = (program: ProgramRecord) => {
+    setEditingProgram(program);
+    setFormModalOpen(true);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deletingProgram) return;
+    setActionError("");
+    const result = await deleteProgram(deletingProgram.id);
+    if (result.ok) {
+      setDeletingProgram(null);
+    } else if (result.error) {
+      setActionError(result.error);
+    }
+  };
+
+  const hasActiveFilters = Boolean(query) || categoryFilter !== "All" || statusFilter !== "All";
+
+  return (
+    <AdminLayout
+      breadcrumb="Admin Portal / Catalog"
+      title="Academic Programs"
+      actions={
+        <button
+          type="button"
+          onClick={openCreateModal}
+          className="inline-flex min-h-10 items-center gap-2 rounded-md bg-[#087a56] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#064e3b] whitespace-nowrap shrink-0"
+        >
+          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+          Add Program
+        </button>
+      }
+    >
+      {(error || actionError) && (
+        <div
+          role="alert"
+          className="mb-5 rounded-md border border-[#e3c6ce] bg-[#f4e9ed] px-4 py-3 text-xs font-medium text-[#800020]"
+        >
+          {actionError || error}
+        </div>
+      )}
+
+      {/* Filter Bar */}
+      <div className="rounded-lg border border-[#d8e4da] bg-white p-4">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-[1fr_200px_210px]">
+          <div className="relative">
+            <Search
+              className="pointer-events-none absolute top-3 left-3.5 h-4 w-4 text-[#62716a]"
+              aria-hidden="true"
+            />
+            <label htmlFor="admin-program-search" className="sr-only">
+              Search programs
+            </label>
+            <input
+              id="admin-program-search"
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search programs by title or summary..."
+              className="min-h-10 w-full rounded-md border border-[#d8e4da] bg-white py-2 pr-3.5 pl-10 text-xs text-[#17251f] focus:border-[#087a56] focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="admin-category-filter" className="sr-only">
+              Filter by category
+            </label>
+            <select
+              id="admin-category-filter"
+              value={categoryFilter}
+              onChange={(e) => setCategoryFilter(e.target.value as "All" | Category)}
+              className="min-h-10 w-full rounded-md border border-[#d8e4da] bg-white px-3 py-2 text-xs text-[#17251f] focus:border-[#087a56] focus:outline-none"
+            >
+              <option value="All">All categories</option>
+              {CATEGORIES.map((cat) => (
+                <option key={cat.name} value={cat.name}>
+                  {cat.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="admin-status-filter" className="sr-only">
+              Filter by verification status
+            </label>
+            <select
+              id="admin-status-filter"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as "All" | ProgramStatus)}
+              className="min-h-10 w-full rounded-md border border-[#d8e4da] bg-white px-3 py-2 text-xs text-[#17251f] focus:border-[#087a56] focus:outline-none"
+            >
+              <option value="All">All statuses</option>
+              {(Object.keys(PROGRAM_STATUS_LABELS) as ProgramStatus[]).map((statusKey) => (
+                <option key={statusKey} value={statusKey}>
+                  {PROGRAM_STATUS_LABELS[statusKey]}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div className="mt-3 flex items-center justify-between border-t border-[#d8e4da] pt-3 text-xs text-[#62716a]">
+          <p className="tabular-nums">
+            Showing <strong className="font-semibold text-[#064e3b]">{filteredPrograms.length}</strong>{" "}
+            {filteredPrograms.length === 1 ? "program" : "programs"}
+          </p>
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="font-semibold text-[#087a56] underline underline-offset-4 hover:text-[#064e3b]"
+            >
+              Clear filters
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Program Table */}
+      <div className="mt-5 overflow-hidden rounded-lg border border-[#d8e4da] bg-white">
+        {isLoading ? (
+          <div className="space-y-3 p-6">
+            {[1, 2, 3, 4, 5].map((item) => (
+              <div key={item} className="h-12 rounded bg-[#f2f6f2]" />
+            ))}
+          </div>
+        ) : filteredPrograms.length === 0 ? (
+          <div className="px-6 py-14 text-center">
+            <h2 className="text-base font-semibold text-[#064e3b]">
+              {hasActiveFilters ? "No programs match your filters" : "No programs in catalog"}
+            </h2>
+            <p className="mt-1 text-xs text-[#62716a]">
+              {hasActiveFilters
+                ? "Adjust your search or filter selections to view matching entries."
+                : "Create the first academic program to make it available in the catalog."}
+            </p>
+            <div className="mt-5">
+              {hasActiveFilters ? (
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="min-h-10 rounded-md border border-[#d8e4da] px-4 py-2 text-xs font-semibold text-[#064e3b] hover:bg-[#f2f6f2]"
+                >
+                  Clear Filters
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={openCreateModal}
+                  className="min-h-10 rounded-md bg-[#087a56] px-4 py-2 text-xs font-semibold text-white hover:bg-[#064e3b]"
+                >
+                  Add Program
+                </button>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-left text-xs">
+              <thead>
+                <tr className="border-b border-[#d8e4da] bg-[#f8faf7] text-[11px] font-semibold text-[#62716a]">
+                  <th className="px-6 py-3.5">Program</th>
+                  <th className="px-4 py-3.5">Academic Path & Degree</th>
+                  <th className="px-4 py-3.5">Status</th>
+                  <th className="px-4 py-3.5 text-right">Updated</th>
+                  <th className="px-6 py-3.5 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#d8e4da]">
+                {filteredPrograms.map((program) => (
+                  <tr key={program.id} className="hover:bg-[#f8faf7]">
+                    <td className="max-w-sm px-6 py-3.5">
+                      <div className="flex items-start gap-3">
+                        <img
+                          src={program.icon}
+                          alt=""
+                          className="mt-0.5 h-5 w-5 shrink-0"
+                        />
+                        <div>
+                          <p className="font-semibold text-[#064e3b]">{program.name}</p>
+                          <p className="mt-0.5 line-clamp-1 text-[11px] text-[#62716a]">
+                            {program.description}
+                          </p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3.5 text-[#34423b] whitespace-nowrap">
+                      <span>{program.category}</span>
+                      <span className="mx-1.5 text-[#62716a]" aria-hidden="true">
+                        ·
+                      </span>
+                      <span className="text-[#62716a]">{program.degree}</span>
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <StatusText status={program.status} />
+                    </td>
+                    <td className="px-4 py-3.5 text-right font-mono text-[11px] text-[#62716a] tabular-nums whitespace-nowrap">
+                      {new Date(program.updatedAt).toLocaleDateString()}
+                    </td>
+                    <td className="px-6 py-3.5 text-right whitespace-nowrap">
+                      <div className="inline-flex items-center justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(program)}
+                          aria-label={`Edit ${program.name}`}
+                          className="inline-flex min-h-8 items-center gap-1 rounded border border-[#d8e4da] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#064e3b] transition-colors hover:bg-[#e8f1ea]"
+                        >
+                          <Pencil className="h-3 w-3" aria-hidden="true" />
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActionError("");
+                            setDeletingProgram(program);
+                          }}
+                          aria-label={`Delete ${program.name}`}
+                          className="inline-flex min-h-8 items-center gap-1 rounded border border-[#e3c6ce] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#800020] transition-colors hover:bg-[#f4e9ed]"
+                        >
+                          <Trash2 className="h-3 w-3" aria-hidden="true" />
+                          Delete
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      <ProgramFormModal
+        open={formModalOpen}
+        program={editingProgram}
+        isSaving={isSaving}
+        onClose={() => setFormModalOpen(false)}
+        onSubmit={(values) =>
+          editingProgram ? updateProgram(editingProgram.id, values) : createProgram(values)
+        }
+      />
+
+      <ConfirmModal
+        open={Boolean(deletingProgram)}
+        title="Delete Program"
+        message={
+          deletingProgram
+            ? `Remove "${deletingProgram.name}" from the UniPath catalog? This action cannot be undone.`
+            : ""
+        }
+        confirmLabel="Delete Program"
+        isBusy={isSaving}
+        onConfirm={() => void handleConfirmDelete()}
+        onClose={() => setDeletingProgram(null)}
+      />
+    </AdminLayout>
+  );
+}
