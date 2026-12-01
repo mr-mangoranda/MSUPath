@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import { usePublicCatalogController } from "../../controllers/usePublicCatalogController";
 import { CATEGORIES, PROGRAM_STATUS_LABELS, UNIPATH_ASSETS } from "../../models/catalogModel";
 import type { Category, DegreeType } from "../../models/types";
@@ -524,7 +523,6 @@ export function StudentExplorerView() {
               >
                 Official campus overview ↗
               </a>
-              <Link to="/admin/login">Admin Portal →</Link>
             </div>
             <div>
               <h3>Contact</h3>

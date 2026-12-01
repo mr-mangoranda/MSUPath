@@ -9,6 +9,7 @@ import {
   type ProgramStatus,
   type SaseConfig,
 } from "./storeModel.ts";
+import { isSupabaseConfigured, supabaseRepository } from "./supabaseAdapter.ts";
 
 const VALID_CATEGORIES: ReadonlySet<Category> = new Set([
   "Technology",
@@ -116,11 +117,21 @@ export function validateSaseInput(
 }
 
 export async function getAllPrograms(): Promise<ProgramRecord[]> {
+  if (isSupabaseConfigured()) {
+    return supabaseRepository.listPrograms(true);
+  }
   const store = await readStore();
   return store.programs;
 }
 
 export async function getPublicCatalog(): Promise<{ programs: ProgramRecord[]; saseConfig: SaseConfig }> {
+  if (isSupabaseConfigured()) {
+    const [programs, saseConfig] = await Promise.all([
+      supabaseRepository.listPrograms(false),
+      supabaseRepository.getSaseConfig(),
+    ]);
+    return { programs, saseConfig };
+  }
   const store = await readStore();
   return {
     programs: store.programs.filter((program) => program.status !== "archived"),
@@ -129,17 +140,22 @@ export async function getPublicCatalog(): Promise<{ programs: ProgramRecord[]; s
 }
 
 export async function createProgramRecord(input: ProgramInput): Promise<ProgramRecord> {
+  const record: ProgramRecord = {
+    id: `prog-${crypto.randomUUID().slice(0, 8)}`,
+    name: input.name,
+    category: input.category,
+    degree: input.degree,
+    description: input.description,
+    icon: getDefaultIconForCategory(input.category),
+    status: input.status,
+    updatedAt: new Date().toISOString(),
+  };
+
+  if (isSupabaseConfigured()) {
+    return supabaseRepository.createProgram(record);
+  }
+
   return mutateStore((store) => {
-    const record: ProgramRecord = {
-      id: `prog-${crypto.randomUUID().slice(0, 8)}`,
-      name: input.name,
-      category: input.category,
-      degree: input.degree,
-      description: input.description,
-      icon: getDefaultIconForCategory(input.category),
-      status: input.status,
-      updatedAt: new Date().toISOString(),
-    };
     store.programs.unshift(record);
     return record;
   });
@@ -149,25 +165,34 @@ export async function updateProgramRecord(
   id: string,
   input: ProgramInput,
 ): Promise<ProgramRecord | null> {
+  const updated: ProgramRecord = {
+    id,
+    name: input.name,
+    category: input.category,
+    degree: input.degree,
+    description: input.description,
+    icon: getDefaultIconForCategory(input.category),
+    status: input.status,
+    updatedAt: new Date().toISOString(),
+  };
+
+  if (isSupabaseConfigured()) {
+    return supabaseRepository.updateProgram(updated);
+  }
+
   return mutateStore((store) => {
     const idx = store.programs.findIndex((item) => item.id === id);
     if (idx === -1) return null;
-    const updated: ProgramRecord = {
-      ...store.programs[idx],
-      name: input.name,
-      category: input.category,
-      degree: input.degree,
-      description: input.description,
-      icon: getDefaultIconForCategory(input.category),
-      status: input.status,
-      updatedAt: new Date().toISOString(),
-    };
     store.programs[idx] = updated;
     return updated;
   });
 }
 
 export async function deleteProgramRecord(id: string): Promise<boolean> {
+  if (isSupabaseConfigured()) {
+    return supabaseRepository.deleteProgram(id);
+  }
+
   return mutateStore((store) => {
     const before = store.programs.length;
     store.programs = store.programs.filter((item) => item.id !== id);
@@ -176,16 +201,25 @@ export async function deleteProgramRecord(id: string): Promise<boolean> {
 }
 
 export async function getSaseConfig(): Promise<SaseConfig> {
+  if (isSupabaseConfigured()) {
+    return supabaseRepository.getSaseConfig();
+  }
   const store = await readStore();
   return store.saseConfig;
 }
 
 export async function updateSaseConfig(input: SaseConfigInput): Promise<SaseConfig> {
+  const nextConfig: SaseConfig = {
+    ...input,
+    updatedAt: new Date().toISOString(),
+  };
+
+  if (isSupabaseConfigured()) {
+    return supabaseRepository.updateSaseConfig(nextConfig);
+  }
+
   return mutateStore((store) => {
-    store.saseConfig = {
-      ...input,
-      updatedAt: new Date().toISOString(),
-    };
+    store.saseConfig = nextConfig;
     return store.saseConfig;
   });
 }

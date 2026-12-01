@@ -10,8 +10,11 @@ export function AppRouter() {
   return (
     <BrowserRouter>
       <Routes>
-        {/* Default entry opens the Admin Login / Admin Portal first */}
-        <Route path="/" element={<Navigate to="/admin/login" replace />} />
+        {/* Public student explorer as root home page */}
+        <Route path="/" element={<StudentExplorerView />} />
+        <Route path="/explore" element={<Navigate to="/" replace />} />
+
+        {/* Hidden admin portal routes (direct URL access only) */}
         <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
 
         <Route
@@ -48,11 +51,8 @@ export function AppRouter() {
           }
         />
 
-        {/* Public student explorer */}
-        <Route path="/explore" element={<StudentExplorerView />} />
-
-        {/* Fallback route */}
-        <Route path="*" element={<Navigate to="/admin/login" replace />} />
+        {/* Fallback route returns to public home without exposing admin routes */}
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   );

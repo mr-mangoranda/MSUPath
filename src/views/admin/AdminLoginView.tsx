@@ -78,7 +78,7 @@ export function AdminLoginView() {
         <div className="relative z-10 flex flex-wrap items-center justify-between gap-4 border-t border-white/15 pt-5 text-xs text-[#bfd5c6]">
           <span>MSU Main Campus · Marawi City</span>
           <Link
-            to="/explore"
+            to="/"
             className="inline-flex items-center gap-1.5 font-semibold text-white transition-colors hover:text-[#cfe4d4] whitespace-nowrap"
           >
             Open Student Explorer

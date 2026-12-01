@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { promisify } from "node:util";
-import { mutateStore, readStore } from "./storeModel.ts";
+import { mutateStore, readStore, type AdminCredentialRecord } from "./storeModel.ts";
+import { isSupabaseConfigured, supabaseRepository } from "./supabaseAdapter.ts";
 
 const scryptAsync = promisify(crypto.scrypt);
 
@@ -39,6 +40,14 @@ function cleanupRevokedTokens(): void {
   }
 }
 
+async function readStoredAdmin(): Promise<AdminCredentialRecord | null> {
+  if (isSupabaseConfigured()) {
+    return supabaseRepository.getAdmin();
+  }
+  const store = await readStore();
+  return store.admin;
+}
+
 async function hashPassword(password: string, saltHex?: string): Promise<{ salt: string; hash: string }> {
   const salt = saltHex ?? crypto.randomBytes(16).toString("hex");
   const derived = (await scryptAsync(password, salt, 64)) as Buffer;
@@ -63,11 +72,11 @@ export async function getAuthMode(): Promise<{ mode: AuthMode; configuredEmail: 
   if (envPasscode) {
     return { mode: "passcode", configuredEmail: null };
   }
-  const store = await readStore();
-  if (!store.admin) {
+  const admin = await readStoredAdmin();
+  if (!admin) {
     return { mode: "claim", configuredEmail: null };
   }
-  return { mode: "login", configuredEmail: store.admin.email };
+  return { mode: "login", configuredEmail: admin.email };
 }
 
 export async function claimInitialAdmin(
@@ -83,7 +92,27 @@ export async function claimInitialAdmin(
     };
   }
 
-  return mutateStore(async (store) => {
+  const { salt, hash } = await hashPassword(password);
+  const record: AdminCredentialRecord = {
+    email,
+    salt,
+    hash,
+    claimedAt: new Date().toISOString(),
+  };
+
+  if (isSupabaseConfigured()) {
+    const inserted = await supabaseRepository.claimAdmin(record);
+    if (!inserted) {
+      return {
+        ok: false,
+        status: 409,
+        message: "An administrator account has already been claimed.",
+      };
+    }
+    return { ok: true, email };
+  }
+
+  return mutateStore((store) => {
     if (store.admin) {
       return {
         ok: false as const,
@@ -91,14 +120,7 @@ export async function claimInitialAdmin(
         message: "An administrator account has already been claimed.",
       };
     }
-
-    const { salt, hash } = await hashPassword(password);
-    store.admin = {
-      email,
-      salt,
-      hash,
-      claimedAt: new Date().toISOString(),
-    };
+    store.admin = record;
     return { ok: true as const, email };
   });
 }
@@ -116,8 +138,8 @@ export async function verifyAdminCredentials(
     return { ok: true, email };
   }
 
-  const store = await readStore();
-  if (!store.admin) {
+  const admin = await readStoredAdmin();
+  if (!admin) {
     return {
       ok: false,
       status: 409,
@@ -125,14 +147,14 @@ export async function verifyAdminCredentials(
     };
   }
 
-  const emailMatches = store.admin.email.toLowerCase() === email.toLowerCase();
-  const passwordMatches = await verifyScryptPassword(password, store.admin.salt, store.admin.hash);
+  const emailMatches = admin.email.toLowerCase() === email.toLowerCase();
+  const passwordMatches = await verifyScryptPassword(password, admin.salt, admin.hash);
 
   if (!emailMatches || !passwordMatches) {
     return { ok: false, status: 401, message: "Invalid administrator email or password." };
   }
 
-  return { ok: true, email: store.admin.email };
+  return { ok: true, email: admin.email };
 }
 
 export function issueSessionToken(email: string): { token: string; payload: AdminSessionPayload } {

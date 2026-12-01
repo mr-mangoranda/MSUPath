@@ -87,7 +87,7 @@ export function AdminLayout({ breadcrumb, title, actions, children }: AdminLayou
           <div className="my-3 border-t border-[#d8e4da]" />
 
           <Link
-            to="/explore"
+            to="/"
             className="flex items-center justify-between gap-2 rounded-md px-3.5 py-2.5 text-sm font-medium text-[#34423b] transition-colors hover:bg-[#f2f6f2] hover:text-[#064e3b] whitespace-nowrap"
           >
             <span className="inline-flex items-center gap-3">

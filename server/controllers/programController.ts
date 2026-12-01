@@ -11,12 +11,19 @@ import {
   validateSaseInput,
 } from "../models/programModel.ts";
 
+function getSafeErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof Error && err.message) {
+    return err.message;
+  }
+  return fallback;
+}
+
 export async function getPublicPrograms(_req: Request, res: Response): Promise<void> {
   try {
     const catalog = await getPublicCatalog();
     res.json(catalog);
-  } catch {
-    res.status(500).json({ message: "Unable to load program catalog." });
+  } catch (err) {
+    res.status(500).json({ message: getSafeErrorMessage(err, "Unable to load program catalog.") });
   }
 }
 
@@ -24,8 +31,10 @@ export async function listAdminPrograms(_req: Request, res: Response): Promise<v
   try {
     const programs = await getAllPrograms();
     res.json({ programs });
-  } catch {
-    res.status(500).json({ message: "Unable to load admin program catalog." });
+  } catch (err) {
+    res
+      .status(500)
+      .json({ message: getSafeErrorMessage(err, "Unable to load admin program catalog.") });
   }
 }
 
@@ -38,8 +47,8 @@ export async function createAdminProgram(req: Request, res: Response): Promise<v
   try {
     const program = await createProgramRecord(validation.data);
     res.status(201).json({ program });
-  } catch {
-    res.status(500).json({ message: "Unable to create program." });
+  } catch (err) {
+    res.status(500).json({ message: getSafeErrorMessage(err, "Unable to create program.") });
   }
 }
 
@@ -61,8 +70,8 @@ export async function updateAdminProgram(req: Request, res: Response): Promise<v
       return;
     }
     res.json({ program });
-  } catch {
-    res.status(500).json({ message: "Unable to update program." });
+  } catch (err) {
+    res.status(500).json({ message: getSafeErrorMessage(err, "Unable to update program.") });
   }
 }
 
@@ -79,8 +88,8 @@ export async function deleteAdminProgram(req: Request, res: Response): Promise<v
       return;
     }
     res.json({ ok: true });
-  } catch {
-    res.status(500).json({ message: "Unable to delete program." });
+  } catch (err) {
+    res.status(500).json({ message: getSafeErrorMessage(err, "Unable to delete program.") });
   }
 }
 
@@ -88,8 +97,8 @@ export async function getAdminSaseSettings(_req: Request, res: Response): Promis
   try {
     const saseConfig = await getSaseConfig();
     res.json({ saseConfig });
-  } catch {
-    res.status(500).json({ message: "Unable to load SASE settings." });
+  } catch (err) {
+    res.status(500).json({ message: getSafeErrorMessage(err, "Unable to load SASE settings.") });
   }
 }
 
@@ -102,7 +111,7 @@ export async function updateAdminSaseSettings(req: Request, res: Response): Prom
   try {
     const saseConfig = await updateSaseConfig(validation.data);
     res.json({ saseConfig });
-  } catch {
-    res.status(500).json({ message: "Unable to update SASE settings." });
+  } catch (err) {
+    res.status(500).json({ message: getSafeErrorMessage(err, "Unable to update SASE settings.") });
   }
 }
