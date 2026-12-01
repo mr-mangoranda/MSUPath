@@ -1,13 +1,37 @@
 -- UniPath Admin Portal & Catalog Schema for Supabase (PostgreSQL)
--- Run this script in your Supabase project's SQL Editor.
+-- Safe to run on both fresh and existing databases in Supabase SQL Editor.
 
 create table if not exists public.unipath_admins (
-  id integer primary key default 1 check (id = 1),
+  id text primary key,
+  full_name text not null default '',
   email text not null unique,
+  role text not null default 'admin' check (role in ('super_admin', 'admin')),
   salt text not null,
   hash text not null,
   claimed_at timestamptz not null default now()
 );
+
+-- Upgrade existing single-admin table if created from an earlier version
+do $$
+begin
+  alter table public.unipath_admins drop constraint if exists unipath_admins_id_check;
+  alter table public.unipath_admins alter column id drop default;
+  alter table public.unipath_admins alter column id type text using id::text;
+exception
+  when others then null;
+end $$;
+
+alter table public.unipath_admins add column if not exists full_name text not null default '';
+alter table public.unipath_admins add column if not exists role text not null default 'super_admin';
+
+do $$
+begin
+  alter table public.unipath_admins drop constraint if exists unipath_admins_role_check;
+  alter table public.unipath_admins
+    add constraint unipath_admins_role_check check (role in ('super_admin', 'admin'));
+exception
+  when others then null;
+end $$;
 
 create table if not exists public.unipath_programs (
   id text primary key,

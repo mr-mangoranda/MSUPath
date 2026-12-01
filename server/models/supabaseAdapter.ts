@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type {
   AdminCredentialRecord,
+  AdminRole,
   Category,
   DegreeType,
   ProgramRecord,
@@ -20,8 +21,10 @@ interface SupabaseProgramRow {
 }
 
 interface SupabaseAdminRow {
-  id: number;
+  id: string;
+  full_name?: string | null;
   email: string;
+  role?: AdminRole | null;
   salt: string;
   hash: string;
   claimed_at: string;
@@ -67,6 +70,18 @@ function getSupabaseClient(): SupabaseClient {
     cachedConfigKey = configKey;
   }
   return cachedClient;
+}
+
+function mapAdminRow(row: SupabaseAdminRow): AdminCredentialRecord {
+  return {
+    id: String(row.id),
+    fullName: row.full_name?.trim() || "Administrator",
+    email: row.email,
+    role: row.role === "admin" ? "admin" : "super_admin",
+    salt: row.salt,
+    hash: row.hash,
+    claimedAt: row.claimed_at,
+  };
 }
 
 function mapProgramRow(row: SupabaseProgramRow): ProgramRecord {
@@ -125,6 +140,11 @@ function translateSupabaseError(
       "Supabase tables are not created yet. Run supabase/schema.sql in your Supabase SQL Editor.",
     );
   }
+  if (code === "42703" || code === "PGRST204" || msg.includes("column")) {
+    return new Error(
+      "Supabase schema needs updating. Run the latest supabase/schema.sql in your Supabase SQL Editor.",
+    );
+  }
   if (code === "42501" || msg.includes("row-level security") || msg.includes("permission denied")) {
     const role = inspectKeyRole();
     if (role === "anon") {
@@ -145,43 +165,110 @@ function translateSupabaseError(
 }
 
 export const supabaseRepository = {
-  async getAdmin(): Promise<AdminCredentialRecord | null> {
+  async listAdmins(): Promise<AdminCredentialRecord[]> {
     const client = getSupabaseClient();
     const { data, error } = await client
       .from("unipath_admins")
-      .select("id, email, salt, hash, claimed_at")
-      .eq("id", 1)
+      .select("id, full_name, email, role, salt, hash, claimed_at")
+      .order("claimed_at", { ascending: true })
+      .returns<SupabaseAdminRow[]>();
+
+    if (error) {
+      throw translateSupabaseError(error, "Unable to list administrator accounts.");
+    }
+    return (data ?? []).map(mapAdminRow);
+  },
+
+  async findAdminByEmail(email: string): Promise<AdminCredentialRecord | null> {
+    const client = getSupabaseClient();
+    const { data, error } = await client
+      .from("unipath_admins")
+      .select("id, full_name, email, role, salt, hash, claimed_at")
+      .ilike("email", email.trim())
       .maybeSingle<SupabaseAdminRow>();
 
     if (error) {
       throw translateSupabaseError(error, "Unable to read administrator record.");
     }
-    if (!data) return null;
-    return {
-      email: data.email,
-      salt: data.salt,
-      hash: data.hash,
-      claimedAt: data.claimed_at,
-    };
+    return data ? mapAdminRow(data) : null;
   },
 
-  async claimAdmin(record: AdminCredentialRecord): Promise<boolean> {
+  async createAdmin(
+    record: AdminCredentialRecord,
+  ): Promise<{ ok: true; admin: AdminCredentialRecord } | { ok: false; conflict: true }> {
     const client = getSupabaseClient();
-    const { error } = await client.from("unipath_admins").insert({
-      id: 1,
-      email: record.email,
-      salt: record.salt,
-      hash: record.hash,
-      claimed_at: record.claimedAt,
-    });
+    const { data, error } = await client
+      .from("unipath_admins")
+      .insert({
+        id: record.id,
+        full_name: record.fullName,
+        email: record.email,
+        role: record.role,
+        salt: record.salt,
+        hash: record.hash,
+        claimed_at: record.claimedAt,
+      })
+      .select("id, full_name, email, role, salt, hash, claimed_at")
+      .single<SupabaseAdminRow>();
 
     if (error) {
       if (error.code === "23505") {
-        return false;
+        return { ok: false, conflict: true };
       }
-      throw translateSupabaseError(error, "Unable to persist administrator credential.");
+      throw translateSupabaseError(error, "Unable to create administrator account.");
     }
-    return true;
+    return { ok: true, admin: mapAdminRow(data) };
+  },
+
+  async updateAdmin(
+    record: {
+      id: string;
+      fullName: string;
+      email: string;
+      role: AdminRole;
+      salt?: string;
+      hash?: string;
+    },
+  ): Promise<{ ok: true; admin: AdminCredentialRecord | null } | { ok: false; conflict: true }> {
+    const client = getSupabaseClient();
+    const updates: Record<string, unknown> = {
+      full_name: record.fullName,
+      email: record.email,
+      role: record.role,
+    };
+    if (record.salt && record.hash) {
+      updates.salt = record.salt;
+      updates.hash = record.hash;
+    }
+
+    const { data, error } = await client
+      .from("unipath_admins")
+      .update(updates)
+      .eq("id", record.id)
+      .select("id, full_name, email, role, salt, hash, claimed_at")
+      .maybeSingle<SupabaseAdminRow>();
+
+    if (error) {
+      if (error.code === "23505") {
+        return { ok: false, conflict: true };
+      }
+      throw translateSupabaseError(error, "Unable to update administrator account.");
+    }
+    return { ok: true, admin: data ? mapAdminRow(data) : null };
+  },
+
+  async deleteAdmin(id: string): Promise<boolean> {
+    const client = getSupabaseClient();
+    const { data, error } = await client
+      .from("unipath_admins")
+      .delete()
+      .eq("id", id)
+      .select("id");
+
+    if (error) {
+      throw translateSupabaseError(error, "Unable to delete administrator account.");
+    }
+    return Boolean(data && data.length > 0);
   },
 
   async listPrograms(includeArchived: boolean): Promise<ProgramRecord[]> {

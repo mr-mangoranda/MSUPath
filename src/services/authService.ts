@@ -7,6 +7,7 @@ export const authService = {
   },
 
   claim(payload: {
+    fullName: string;
     email: string;
     password: string;
     confirmPassword: string;

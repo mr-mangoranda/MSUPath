@@ -6,11 +6,13 @@ import {
   LogOut,
   Menu,
   SlidersHorizontal,
+  Users,
   X,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuthController } from "../../controllers/useAuthController";
+import { ADMIN_ROLE_LABELS } from "../../models/catalogModel";
 import { BrandMark } from "./BrandMark";
 
 interface AdminLayoutProps {
@@ -24,6 +26,7 @@ const ADMIN_NAV_ITEMS = [
   { to: "/admin/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/admin/programs", label: "Programs", icon: BookOpen },
   { to: "/admin/sase", label: "SASE Guidance", icon: SlidersHorizontal },
+  { to: "/admin/users", label: "Administrators", icon: Users },
 ] as const;
 
 export function AdminLayout({ breadcrumb, title, actions, children }: AdminLayoutProps) {
@@ -101,9 +104,14 @@ export function AdminLayout({ breadcrumb, title, actions, children }: AdminLayou
         <div className="border-t border-[#d8e4da] p-4">
           <div className="mb-3 px-1">
             <p className="text-[11px] font-semibold tracking-wider text-[#62716a] uppercase">
-              Signed in
+              {admin ? ADMIN_ROLE_LABELS[admin.role] : "Signed in"}
             </p>
-            <p className="mt-0.5 truncate text-xs font-medium text-[#064e3b]">{admin?.email}</p>
+            {admin?.fullName && (
+              <p className="mt-0.5 truncate text-xs font-semibold text-[#064e3b]">
+                {admin.fullName}
+              </p>
+            )}
+            <p className="truncate text-[11px] text-[#62716a]">{admin?.email}</p>
           </div>
           <button
             type="button"

@@ -3,6 +3,7 @@ import { AdminDashboardView } from "../views/admin/AdminDashboardView";
 import { AdminLoginView } from "../views/admin/AdminLoginView";
 import { AdminProgramsView } from "../views/admin/AdminProgramsView";
 import { AdminSaseView } from "../views/admin/AdminSaseView";
+import { AdminUsersView } from "../views/admin/AdminUsersView";
 import { StudentExplorerView } from "../views/public/StudentExplorerView";
 import { RedirectIfAuthenticated, RequireAdminAuth } from "./RouteGuards";
 
@@ -47,6 +48,14 @@ export function AppRouter() {
           element={
             <RequireAdminAuth>
               <AdminSaseView />
+            </RequireAdminAuth>
+          }
+        />
+        <Route
+          path="/admin/users"
+          element={
+            <RequireAdminAuth>
+              <AdminUsersView />
             </RequireAdminAuth>
           }
         />

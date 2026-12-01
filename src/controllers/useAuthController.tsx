@@ -13,7 +13,12 @@ interface AuthControllerValue {
   error: string;
   clearError: () => void;
   refreshAuthStatus: () => Promise<void>;
-  claimAccount: (email: string, password: string, confirmPassword: string) => Promise<boolean>;
+  claimAccount: (
+    fullName: string,
+    email: string,
+    password: string,
+    confirmPassword: string,
+  ) => Promise<boolean>;
   login: (email: string, password: string) => Promise<boolean>;
   logout: () => Promise<void>;
   invalidateSession: () => void;
@@ -50,8 +55,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [refreshAuthStatus]);
 
   const claimAccount = useCallback(
-    async (email: string, password: string, confirmPassword: string): Promise<boolean> => {
-      const validationError = validateClaimForm(email, password, confirmPassword);
+    async (
+      fullName: string,
+      email: string,
+      password: string,
+      confirmPassword: string,
+    ): Promise<boolean> => {
+      const validationError = validateClaimForm(fullName, email, password, confirmPassword);
       if (validationError) {
         setError(validationError);
         return false;
@@ -61,6 +71,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setIsSubmitting(true);
       try {
         const session = await authService.claim({
+          fullName: fullName.trim(),
           email: email.trim(),
           password,
           confirmPassword,

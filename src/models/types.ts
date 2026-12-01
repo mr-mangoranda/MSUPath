@@ -46,6 +46,8 @@ export interface CategoryDefinition {
 
 export type AuthMode = "claim" | "login" | "passcode";
 
+export type AdminRole = "super_admin" | "admin";
+
 export interface AuthStatus {
   mode: AuthMode;
   configuredEmail: string | null;
@@ -53,11 +55,27 @@ export interface AuthStatus {
 
 export interface AdminUser {
   email: string;
-  role: "admin";
+  fullName: string;
+  role: AdminRole;
   expiresAt: string;
 }
 
 export interface AuthSessionResponse {
   token: string;
   admin: AdminUser;
+}
+
+export interface AdminAccount {
+  id: string;
+  fullName: string;
+  email: string;
+  role: AdminRole;
+  createdAt: string;
+}
+
+export interface AdminAccountFormValues {
+  fullName: string;
+  email: string;
+  role: AdminRole;
+  password: string;
 }

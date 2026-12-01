@@ -11,6 +11,7 @@ export type Category =
 
 export type DegreeType = "Bachelor of Science" | "Bachelor of Arts";
 export type ProgramStatus = "verified" | "pending_verification" | "archived";
+export type AdminRole = "super_admin" | "admin";
 
 export interface ProgramRecord {
   id: string;
@@ -33,14 +34,18 @@ export interface SaseConfig {
 }
 
 export interface AdminCredentialRecord {
+  id: string;
+  fullName: string;
   email: string;
+  role: AdminRole;
   salt: string;
   hash: string;
   claimedAt: string;
 }
 
 export interface StoreSchema {
-  admin: AdminCredentialRecord | null;
+  admin?: Omit<AdminCredentialRecord, "id" | "fullName" | "role"> | null;
+  admins: AdminCredentialRecord[];
   programs: ProgramRecord[];
   saseConfig: SaseConfig;
 }
@@ -66,7 +71,7 @@ export function getDefaultIconForCategory(category: Category): string {
 function createInitialStore(): StoreSchema {
   const now = new Date().toISOString();
   return {
-    admin: null,
+    admins: [],
     programs: [
       {
         id: "prog-bsn",
@@ -145,11 +150,30 @@ function createInitialStore(): StoreSchema {
 
 let writeQueue: Promise<void> = Promise.resolve();
 
+function normalizeStore(parsed: StoreSchema): StoreSchema {
+  if (!Array.isArray(parsed.admins)) {
+    parsed.admins = [];
+  }
+  if (parsed.admin && parsed.admins.length === 0) {
+    parsed.admins.push({
+      id: "adm-primary",
+      fullName: "Primary Administrator",
+      email: parsed.admin.email,
+      role: "super_admin",
+      salt: parsed.admin.salt,
+      hash: parsed.admin.hash,
+      claimedAt: parsed.admin.claimedAt,
+    });
+    delete parsed.admin;
+  }
+  return parsed;
+}
+
 export async function readStore(): Promise<StoreSchema> {
   await writeQueue;
   try {
     const raw = await fs.readFile(STORE_PATH, "utf8");
-    return JSON.parse(raw) as StoreSchema;
+    return normalizeStore(JSON.parse(raw) as StoreSchema);
   } catch {
     const initial = createInitialStore();
     await writeStore(initial);

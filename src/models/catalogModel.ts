@@ -1,4 +1,7 @@
 import type {
+  AdminAccount,
+  AdminAccountFormValues,
+  AdminRole,
   Category,
   CategoryDefinition,
   DegreeType,
@@ -62,6 +65,11 @@ export const PROGRAM_STATUS_LABELS: Record<ProgramStatus, string> = {
   archived: "Archived",
 };
 
+export const ADMIN_ROLE_LABELS: Record<AdminRole, string> = {
+  super_admin: "Super Admin",
+  admin: "Catalog Admin",
+};
+
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function filterPrograms(
@@ -100,10 +108,14 @@ export function validateLoginForm(email: string, password: string): string | nul
 }
 
 export function validateClaimForm(
+  fullName: string,
   email: string,
   password: string,
   confirmPassword: string,
 ): string | null {
+  if (fullName.trim().length < 2 || fullName.trim().length > 100) {
+    return "Enter your full name (2–100 characters).";
+  }
   if (!EMAIL_PATTERN.test(email.trim())) {
     return "Enter a valid administrator email address.";
   }
@@ -114,6 +126,38 @@ export function validateClaimForm(
     return "Passwords do not match.";
   }
   return null;
+}
+
+export function validateAdminAccountForm(
+  values: AdminAccountFormValues,
+  isEditing: boolean,
+): string | null {
+  if (values.fullName.trim().length < 2 || values.fullName.trim().length > 100) {
+    return "Full name must be between 2 and 100 characters.";
+  }
+  if (!EMAIL_PATTERN.test(values.email.trim()) || values.email.trim().length > 160) {
+    return "Enter a valid administrator email address.";
+  }
+  if (values.role !== "super_admin" && values.role !== "admin") {
+    return "Select a valid administrator role.";
+  }
+  if (!isEditing || values.password.length > 0) {
+    if (values.password.length < 8 || values.password.length > 128) {
+      return "Password must be between 8 and 128 characters.";
+    }
+  }
+  return null;
+}
+
+export function filterAdminAccounts(accounts: AdminAccount[], query: string): AdminAccount[] {
+  const normalized = query.trim().toLowerCase();
+  if (!normalized) return accounts;
+  return accounts.filter(
+    (account) =>
+      account.fullName.toLowerCase().includes(normalized) ||
+      account.email.toLowerCase().includes(normalized) ||
+      ADMIN_ROLE_LABELS[account.role].toLowerCase().includes(normalized),
+  );
 }
 
 export function validateProgramForm(values: ProgramFormValues): string | null {

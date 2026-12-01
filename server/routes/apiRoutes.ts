@@ -1,11 +1,18 @@
 import { Router } from "express";
 import {
+  createAdminUser,
+  deleteAdminUser,
+  listAdminUsers,
+  updateAdminUser,
+} from "../controllers/adminUsersController.ts";
+import {
   claimAdmin,
   getAuthStatus,
   getSession,
   loginAdmin,
   logoutAdmin,
   requireAdminAuth,
+  requireSuperAdmin,
 } from "../controllers/authController.ts";
 import {
   createAdminProgram,
@@ -42,6 +49,12 @@ export function createApiRouter(): Router {
 
   router.get("/admin/sase", requireAdminAuth, getAdminSaseSettings);
   router.put("/admin/sase", requireAdminAuth, updateAdminSaseSettings);
+
+  // Administrator account management routes
+  router.get("/admin/users", requireAdminAuth, listAdminUsers);
+  router.post("/admin/users", requireAdminAuth, requireSuperAdmin, createAdminUser);
+  router.put("/admin/users/:id", requireAdminAuth, requireSuperAdmin, updateAdminUser);
+  router.delete("/admin/users/:id", requireAdminAuth, requireSuperAdmin, deleteAdminUser);
 
   return router;
 }

@@ -19,6 +19,7 @@ export function AdminLoginView() {
   } = useAuthController();
   const navigate = useNavigate();
 
+  const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -36,7 +37,7 @@ export function AdminLoginView() {
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     const ok = isClaimMode
-      ? await claimAccount(email, password, confirmPassword)
+      ? await claimAccount(fullName, email, password, confirmPassword)
       : await login(email, password);
 
     if (ok) {
@@ -139,6 +140,24 @@ export function AdminLoginView() {
               </div>
 
               <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-4" noValidate>
+                {isClaimMode && (
+                  <FormField id="admin-fullname" label="Full name">
+                    <input
+                      id="admin-fullname"
+                      type="text"
+                      autoComplete="name"
+                      value={fullName}
+                      onChange={(e) => {
+                        clearError();
+                        setFullName(e.target.value);
+                      }}
+                      placeholder="Primary Administrator"
+                      className="min-h-11 w-full rounded-md border border-[#d8e4da] bg-white px-3.5 py-2.5 text-sm text-[#17251f] focus:border-[#087a56] focus:outline-none"
+                      required
+                    />
+                  </FormField>
+                )}
+
                 <FormField id="admin-email" label="Administrator email">
                   <input
                     id="admin-email"
