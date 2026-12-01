@@ -13,6 +13,7 @@ export function AdminLoginView() {
     isSubmitting,
     error,
     clearError,
+    refreshAuthStatus,
     claimAccount,
     login,
   } = useAuthController();
@@ -97,6 +98,22 @@ export function AdminLoginView() {
               <div className="h-11 w-full rounded bg-[#f2f6f2]" />
               <div className="h-11 w-full rounded bg-[#f2f6f2]" />
               <div className="h-11 w-full rounded bg-[#e8f1ea]" />
+            </div>
+          ) : !authStatus ? (
+            <div className="space-y-4">
+              <h2 className="text-xl font-bold tracking-tight text-[#064e3b]">
+                Authentication Service Unavailable
+              </h2>
+              <p role="alert" className="rounded-md border border-[#e3c6ce] bg-[#f4e9ed] px-3.5 py-2.5 text-xs font-medium text-[#800020]">
+                {error || "Unable to reach the admin authentication endpoint."}
+              </p>
+              <button
+                type="button"
+                onClick={() => void refreshAuthStatus()}
+                className="min-h-11 w-full rounded-md bg-[#087a56] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#064e3b]"
+              >
+                Retry Connection
+              </button>
             </div>
           ) : (
             <>
