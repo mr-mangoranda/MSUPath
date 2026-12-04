@@ -1,7 +1,22 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { filterPrograms } from "../models/catalogModel";
-import type { Category, DegreeType, ProgramRecord, SaseConfig } from "../models/types";
+import { buildSaseRecommendations, filterPrograms } from "../models/catalogModel";
+import type {
+  Category,
+  DegreeType,
+  ProgramRecord,
+  SaseConfig,
+  SaseRecommendationResult,
+} from "../models/types";
 import { catalogService } from "../services/catalogService";
+
+function parseScoreField(raw: FormDataEntryValue | null): number | null {
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const parsed = Number(trimmed);
+  if (!Number.isFinite(parsed) || parsed < 0 || parsed > 1000) return null;
+  return parsed;
+}
 
 export function usePublicCatalogController() {
   const [programs, setPrograms] = useState<ProgramRecord[]>([]);
@@ -13,7 +28,7 @@ export function usePublicCatalogController() {
   const [guideOpen, setGuideOpen] = useState(false);
   const [formError, setFormError] = useState("");
   const [isLoadingRecommendations, setIsLoadingRecommendations] = useState(false);
-  const [recommendations, setRecommendations] = useState<ProgramRecord[] | null>(null);
+  const [recommendations, setRecommendations] = useState<SaseRecommendationResult | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -46,12 +61,24 @@ export function usePublicCatalogController() {
   const submitRecommendation = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const rawScore = data.get("score");
-    const score = Number(rawScore);
-    const preference = data.get("preference") as "All" | Category;
+    const studentName = String(data.get("name") ?? "");
+    const saseScore = parseScoreField(data.get("score"));
+    const aptitude = parseScoreField(data.get("aptitude"));
+    const english = parseScoreField(data.get("english"));
+    const math = parseScoreField(data.get("math"));
+    const science = parseScoreField(data.get("science"));
+    const preference = (data.get("preference") as "All" | Category) || "All";
 
-    if (!rawScore || !Number.isFinite(score) || score < 0) {
-      setFormError("Enter a valid non-negative number exactly as it appears on your SASE result.");
+    if (
+      saseScore === null ||
+      aptitude === null ||
+      english === null ||
+      math === null ||
+      science === null
+    ) {
+      setFormError(
+        "Enter valid non-negative scores (0–1000) for Overall SASE, Aptitude, English, Math, and Science.",
+      );
       setRecommendations(null);
       return;
     }
@@ -61,13 +88,15 @@ export function usePublicCatalogController() {
     setRecommendations(null);
 
     window.setTimeout(() => {
-      const matches =
-        preference === "All"
-          ? programs.slice(0, 3)
-          : programs.filter((item) => item.category === preference).slice(0, 3);
-      setRecommendations(matches.length ? matches : programs.slice(0, 3));
+      const evaluated = buildSaseRecommendations(
+        programs,
+        { saseScore, aptitude, english, math, science },
+        preference,
+        studentName,
+      );
+      setRecommendations(evaluated);
       setIsLoadingRecommendations(false);
-    }, 450);
+    }, 350);
   };
 
   return {

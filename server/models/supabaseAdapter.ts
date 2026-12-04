@@ -1,12 +1,13 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import type {
-  AdminCredentialRecord,
-  AdminRole,
-  Category,
-  DegreeType,
-  ProgramRecord,
-  ProgramStatus,
-  SaseConfig,
+import {
+  getDefaultCareersForProgram,
+  type AdminCredentialRecord,
+  type AdminRole,
+  type Category,
+  type DegreeType,
+  type ProgramRecord,
+  type ProgramStatus,
+  type SaseConfig,
 } from "./storeModel.ts";
 
 interface SupabaseProgramRow {
@@ -17,6 +18,12 @@ interface SupabaseProgramRow {
   description: string;
   icon: string;
   status: ProgramStatus;
+  min_sase_score?: number | null;
+  min_aptitude?: number | null;
+  min_english?: number | null;
+  min_math?: number | null;
+  min_science?: number | null;
+  possible_careers?: string[] | null;
   updated_at: string;
 }
 
@@ -84,7 +91,39 @@ function mapAdminRow(row: SupabaseAdminRow): AdminCredentialRecord {
   };
 }
 
+function toNullableNumber(value: number | null | undefined): number | null {
+  if (value === null || value === undefined) return null;
+  const num = Number(value);
+  return Number.isFinite(num) ? num : null;
+}
+
+function isMissingColumnError(error: { code?: string; message?: string } | null): boolean {
+  if (!error) return false;
+  const code = error.code ?? "";
+  const msg = (error.message ?? "").toLowerCase();
+  return code === "42703" || code === "PGRST204" || msg.includes("column");
+}
+
+function hasExtendedFields(record: ProgramRecord): boolean {
+  const req = record.scoreRequirements;
+  return (
+    req.minSaseScore !== null ||
+    req.minAptitude !== null ||
+    req.minEnglish !== null ||
+    req.minMath !== null ||
+    req.minScience !== null ||
+    record.possibleCareers.length > 0
+  );
+}
+
 function mapProgramRow(row: SupabaseProgramRow): ProgramRecord {
+  const possibleCareers =
+    "possible_careers" in row
+      ? Array.isArray(row.possible_careers)
+        ? row.possible_careers.filter((item): item is string => typeof item === "string" && item.trim().length > 0)
+        : []
+      : getDefaultCareersForProgram(row.id, row.category);
+
   return {
     id: row.id,
     name: row.name,
@@ -93,6 +132,14 @@ function mapProgramRow(row: SupabaseProgramRow): ProgramRecord {
     description: row.description,
     icon: row.icon,
     status: row.status,
+    scoreRequirements: {
+      minSaseScore: toNullableNumber(row.min_sase_score),
+      minAptitude: toNullableNumber(row.min_aptitude),
+      minEnglish: toNullableNumber(row.min_english),
+      minMath: toNullableNumber(row.min_math),
+      minScience: toNullableNumber(row.min_science),
+    },
+    possibleCareers,
     updatedAt: row.updated_at,
   };
 }
@@ -273,16 +320,31 @@ export const supabaseRepository = {
 
   async listPrograms(includeArchived: boolean): Promise<ProgramRecord[]> {
     const client = getSupabaseClient();
-    let query = client
-      .from("unipath_programs")
-      .select("id, name, category, degree, description, icon, status, updated_at")
-      .order("updated_at", { ascending: false });
+    const buildQuery = (columns: string) => {
+      let query = client
+        .from("unipath_programs")
+        .select(columns)
+        .order("updated_at", { ascending: false });
 
-    if (!includeArchived) {
-      query = query.neq("status", "archived");
+      if (!includeArchived) {
+        query = query.neq("status", "archived");
+      }
+      return query.returns<SupabaseProgramRow[]>();
+    };
+
+    const fullColumns =
+      "id, name, category, degree, description, icon, status, min_sase_score, min_aptitude, min_english, min_math, min_science, possible_careers, updated_at";
+    const { data, error } = await buildQuery(fullColumns);
+
+    if (error && isMissingColumnError(error)) {
+      const baseColumns = "id, name, category, degree, description, icon, status, updated_at";
+      const fallback = await buildQuery(baseColumns);
+      if (fallback.error) {
+        throw translateSupabaseError(fallback.error, "Unable to fetch programs.");
+      }
+      return (fallback.data ?? []).map(mapProgramRow);
     }
 
-    const { data, error } = await query.returns<SupabaseProgramRow[]>();
     if (error) {
       throw translateSupabaseError(error, "Unable to fetch programs.");
     }
@@ -291,6 +353,8 @@ export const supabaseRepository = {
 
   async createProgram(record: ProgramRecord): Promise<ProgramRecord> {
     const client = getSupabaseClient();
+    const fullColumns =
+      "id, name, category, degree, description, icon, status, min_sase_score, min_aptitude, min_english, min_math, min_science, possible_careers, updated_at";
     const { data, error } = await client
       .from("unipath_programs")
       .insert({
@@ -301,10 +365,37 @@ export const supabaseRepository = {
         description: record.description,
         icon: record.icon,
         status: record.status,
+        min_sase_score: record.scoreRequirements.minSaseScore,
+        min_aptitude: record.scoreRequirements.minAptitude,
+        min_english: record.scoreRequirements.minEnglish,
+        min_math: record.scoreRequirements.minMath,
+        min_science: record.scoreRequirements.minScience,
+        possible_careers: record.possibleCareers,
         updated_at: record.updatedAt,
       })
-      .select("id, name, category, degree, description, icon, status, updated_at")
+      .select(fullColumns)
       .single<SupabaseProgramRow>();
+
+    if (error && isMissingColumnError(error) && !hasExtendedFields(record)) {
+      const fallback = await client
+        .from("unipath_programs")
+        .insert({
+          id: record.id,
+          name: record.name,
+          category: record.category,
+          degree: record.degree,
+          description: record.description,
+          icon: record.icon,
+          status: record.status,
+          updated_at: record.updatedAt,
+        })
+        .select("id, name, category, degree, description, icon, status, updated_at")
+        .single<SupabaseProgramRow>();
+      if (fallback.error || !fallback.data) {
+        throw translateSupabaseError(fallback.error, "Unable to create program.");
+      }
+      return mapProgramRow(fallback.data);
+    }
 
     if (error || !data) {
       throw translateSupabaseError(error, "Unable to create program.");
@@ -314,6 +405,8 @@ export const supabaseRepository = {
 
   async updateProgram(record: ProgramRecord): Promise<ProgramRecord | null> {
     const client = getSupabaseClient();
+    const fullColumns =
+      "id, name, category, degree, description, icon, status, min_sase_score, min_aptitude, min_english, min_math, min_science, possible_careers, updated_at";
     const { data, error } = await client
       .from("unipath_programs")
       .update({
@@ -323,11 +416,38 @@ export const supabaseRepository = {
         description: record.description,
         icon: record.icon,
         status: record.status,
+        min_sase_score: record.scoreRequirements.minSaseScore,
+        min_aptitude: record.scoreRequirements.minAptitude,
+        min_english: record.scoreRequirements.minEnglish,
+        min_math: record.scoreRequirements.minMath,
+        min_science: record.scoreRequirements.minScience,
+        possible_careers: record.possibleCareers,
         updated_at: record.updatedAt,
       })
       .eq("id", record.id)
-      .select("id, name, category, degree, description, icon, status, updated_at")
+      .select(fullColumns)
       .maybeSingle<SupabaseProgramRow>();
+
+    if (error && isMissingColumnError(error) && !hasExtendedFields(record)) {
+      const fallback = await client
+        .from("unipath_programs")
+        .update({
+          name: record.name,
+          category: record.category,
+          degree: record.degree,
+          description: record.description,
+          icon: record.icon,
+          status: record.status,
+          updated_at: record.updatedAt,
+        })
+        .eq("id", record.id)
+        .select("id, name, category, degree, description, icon, status, updated_at")
+        .maybeSingle<SupabaseProgramRow>();
+      if (fallback.error) {
+        throw translateSupabaseError(fallback.error, "Unable to update program.");
+      }
+      return fallback.data ? mapProgramRow(fallback.data) : null;
+    }
 
     if (error) {
       throw translateSupabaseError(error, "Unable to update program.");

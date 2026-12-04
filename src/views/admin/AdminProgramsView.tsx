@@ -1,7 +1,11 @@
 import { Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useProgramsController } from "../../controllers/useProgramsController";
-import { CATEGORIES, PROGRAM_STATUS_LABELS } from "../../models/catalogModel";
+import {
+  CATEGORIES,
+  PROGRAM_STATUS_LABELS,
+  formatScoreRequirementsSummary,
+} from "../../models/catalogModel";
 import type { Category, ProgramRecord, ProgramStatus } from "../../models/types";
 import { AdminLayout } from "../components/AdminLayout";
 import { ConfirmModal } from "../components/ConfirmModal";
@@ -200,6 +204,7 @@ export function AdminProgramsView() {
                 <tr className="border-b border-[#d8e4da] bg-[#f8faf7] text-[11px] font-semibold text-[#62716a]">
                   <th className="px-6 py-3.5">Program</th>
                   <th className="px-4 py-3.5">Academic Path & Degree</th>
+                  <th className="px-4 py-3.5">Score Cutoffs</th>
                   <th className="px-4 py-3.5">Status</th>
                   <th className="px-4 py-3.5 text-right">Updated</th>
                   <th className="px-6 py-3.5 text-right">Actions</th>
@@ -209,18 +214,11 @@ export function AdminProgramsView() {
                 {filteredPrograms.map((program) => (
                   <tr key={program.id} className="hover:bg-[#f8faf7]">
                     <td className="max-w-sm px-6 py-3.5">
-                      <div className="flex items-start gap-3">
-                        <img
-                          src={program.icon}
-                          alt=""
-                          className="mt-0.5 h-5 w-5 shrink-0"
-                        />
-                        <div>
-                          <p className="font-semibold text-[#064e3b]">{program.name}</p>
-                          <p className="mt-0.5 line-clamp-1 text-[11px] text-[#62716a]">
-                            {program.description}
-                          </p>
-                        </div>
+                      <div>
+                        <p className="font-semibold text-[#064e3b]">{program.name}</p>
+                        <p className="mt-0.5 line-clamp-1 text-[11px] text-[#62716a]">
+                          {program.description}
+                        </p>
                       </div>
                     </td>
                     <td className="px-4 py-3.5 text-[#34423b] whitespace-nowrap">
@@ -229,6 +227,16 @@ export function AdminProgramsView() {
                         ·
                       </span>
                       <span className="text-[#62716a]">{program.degree}</span>
+                    </td>
+                    <td className="px-4 py-3.5 font-mono text-[11px] tabular-nums whitespace-nowrap">
+                      {(() => {
+                        const cutoffs = formatScoreRequirementsSummary(program.scoreRequirements);
+                        return cutoffs.length > 0 ? (
+                          <span className="text-[#064e3b]">{cutoffs.join(" · ")}</span>
+                        ) : (
+                          <span className="text-[#62716a]">None set</span>
+                        );
+                      })()}
                     </td>
                     <td className="px-4 py-3.5">
                       <StatusText status={program.status} />

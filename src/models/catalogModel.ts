@@ -5,10 +5,15 @@ import type {
   Category,
   CategoryDefinition,
   DegreeType,
+  EvaluatedProgramMatch,
   ProgramFormValues,
   ProgramRecord,
   ProgramStatus,
   SaseConfig,
+  SaseRecommendationResult,
+  SaseScoreSubmission,
+  ScoreGap,
+  ScoreRequirements,
 } from "./types";
 
 export const UNIPATH_ASSETS = {
@@ -69,6 +74,136 @@ export const ADMIN_ROLE_LABELS: Record<AdminRole, string> = {
   super_admin: "Super Admin",
   admin: "Catalog Admin",
 };
+
+export const EMPTY_SCORE_REQUIREMENTS: ScoreRequirements = {
+  minSaseScore: null,
+  minAptitude: null,
+  minEnglish: null,
+  minMath: null,
+  minScience: null,
+};
+
+export function normalizeScoreRequirements(req?: ScoreRequirements | null): ScoreRequirements {
+  return {
+    minSaseScore: req?.minSaseScore ?? null,
+    minAptitude: req?.minAptitude ?? null,
+    minEnglish: req?.minEnglish ?? null,
+    minMath: req?.minMath ?? null,
+    minScience: req?.minScience ?? null,
+  };
+}
+
+export function formatScoreRequirementsSummary(req?: ScoreRequirements | null): string[] {
+  const normalized = normalizeScoreRequirements(req);
+  const items: string[] = [];
+  if (normalized.minSaseScore !== null) items.push(`SASE ${normalized.minSaseScore}+`);
+  if (normalized.minAptitude !== null) items.push(`Aptitude ${normalized.minAptitude}+`);
+  if (normalized.minEnglish !== null) items.push(`English ${normalized.minEnglish}+`);
+  if (normalized.minMath !== null) items.push(`Math ${normalized.minMath}+`);
+  if (normalized.minScience !== null) items.push(`Science ${normalized.minScience}+`);
+  return items;
+}
+
+export function parseCareersDraft(raw: string): string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const part of raw.split(/[\n,]/)) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    const key = trimmed.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      result.push(trimmed);
+    }
+  }
+  return result;
+}
+
+const THRESHOLD_CHECKS: {
+  reqKey: keyof ScoreRequirements;
+  scoreKey: keyof SaseScoreSubmission;
+  label: string;
+}[] = [
+  { reqKey: "minSaseScore", scoreKey: "saseScore", label: "Overall SASE" },
+  { reqKey: "minAptitude", scoreKey: "aptitude", label: "Aptitude" },
+  { reqKey: "minEnglish", scoreKey: "english", label: "English" },
+  { reqKey: "minMath", scoreKey: "math", label: "Math" },
+  { reqKey: "minScience", scoreKey: "science", label: "Science" },
+];
+
+function countConfiguredThresholds(req?: ScoreRequirements | null): number {
+  const normalized = normalizeScoreRequirements(req);
+  return THRESHOLD_CHECKS.filter(({ reqKey }) => normalized[reqKey] !== null).length;
+}
+
+export function evaluateProgramEligibility(
+  program: ProgramRecord,
+  scores: SaseScoreSubmission,
+  preference: "All" | Category,
+): EvaluatedProgramMatch {
+  const req = normalizeScoreRequirements(program.scoreRequirements);
+  const gaps: ScoreGap[] = [];
+
+  for (const { reqKey, scoreKey, label } of THRESHOLD_CHECKS) {
+    const required = req[reqKey];
+    if (required === null) continue;
+    const actual = scores[scoreKey];
+    if (actual < required) {
+      gaps.push({
+        key: reqKey,
+        label,
+        actual,
+        required,
+        deficit: Number((required - actual).toFixed(2)),
+      });
+    }
+  }
+
+  const totalDeficit = gaps.reduce((sum, gap) => sum + gap.deficit, 0);
+  return {
+    program,
+    qualified: gaps.length === 0,
+    gaps,
+    totalDeficit,
+    matchesPreference: preference === "All" || program.category === preference,
+  };
+}
+
+export function buildSaseRecommendations(
+  programs: ProgramRecord[],
+  scores: SaseScoreSubmission,
+  preference: "All" | Category,
+  studentName: string,
+): SaseRecommendationResult {
+  const evaluated = programs.map((program) =>
+    evaluateProgramEligibility(program, scores, preference),
+  );
+  const scoped = preference === "All" ? evaluated : evaluated.filter((item) => item.matchesPreference);
+
+  const qualified = scoped
+    .filter((item) => item.qualified)
+    .sort((a, b) => {
+      const aRules = countConfiguredThresholds(a.program.scoreRequirements);
+      const bRules = countConfiguredThresholds(b.program.scoreRequirements);
+      if (bRules !== aRules) return bRules - aRules;
+      return a.program.name.localeCompare(b.program.name);
+    });
+
+  const nearMatches = scoped
+    .filter((item) => !item.qualified)
+    .sort((a, b) => {
+      if (a.gaps.length !== b.gaps.length) return a.gaps.length - b.gaps.length;
+      if (a.totalDeficit !== b.totalDeficit) return a.totalDeficit - b.totalDeficit;
+      return a.program.name.localeCompare(b.program.name);
+    });
+
+  return {
+    studentName: studentName.trim(),
+    preference,
+    qualified,
+    nearMatches,
+  };
+}
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -166,6 +301,20 @@ export function validateProgramForm(values: ProgramFormValues): string | null {
   }
   if (values.description.trim().length < 10) {
     return "Description must be at least 10 characters.";
+  }
+  for (const { reqKey, label } of THRESHOLD_CHECKS) {
+    const val = values.scoreRequirements[reqKey];
+    if (val !== null && (!Number.isFinite(val) || val < 0 || val > 1000)) {
+      return `${label} threshold must be a valid number between 0 and 1000.`;
+    }
+  }
+  if (values.possibleCareers.length > 12) {
+    return "Enter up to 12 possible careers per program.";
+  }
+  for (const career of values.possibleCareers) {
+    if (career.length < 2 || career.length > 80) {
+      return "Each career title must be between 2 and 80 characters.";
+    }
   }
   return null;
 }

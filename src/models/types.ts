@@ -10,6 +10,14 @@ export type DegreeType = "Bachelor of Science" | "Bachelor of Arts";
 
 export type ProgramStatus = "verified" | "pending_verification" | "archived";
 
+export interface ScoreRequirements {
+  minSaseScore: number | null;
+  minAptitude: number | null;
+  minEnglish: number | null;
+  minMath: number | null;
+  minScience: number | null;
+}
+
 export interface ProgramRecord {
   id: string;
   name: string;
@@ -18,6 +26,8 @@ export interface ProgramRecord {
   description: string;
   icon: string;
   status: ProgramStatus;
+  scoreRequirements?: ScoreRequirements;
+  possibleCareers?: string[];
   updatedAt: string;
 }
 
@@ -27,6 +37,39 @@ export interface ProgramFormValues {
   degree: DegreeType;
   description: string;
   status: ProgramStatus;
+  scoreRequirements: ScoreRequirements;
+  possibleCareers: string[];
+}
+
+export interface SaseScoreSubmission {
+  saseScore: number;
+  aptitude: number;
+  english: number;
+  math: number;
+  science: number;
+}
+
+export interface ScoreGap {
+  key: keyof ScoreRequirements;
+  label: string;
+  actual: number;
+  required: number;
+  deficit: number;
+}
+
+export interface EvaluatedProgramMatch {
+  program: ProgramRecord;
+  qualified: boolean;
+  gaps: ScoreGap[];
+  totalDeficit: number;
+  matchesPreference: boolean;
+}
+
+export interface SaseRecommendationResult {
+  studentName: string;
+  preference: "All" | Category;
+  qualified: EvaluatedProgramMatch[];
+  nearMatches: EvaluatedProgramMatch[];
 }
 
 export interface SaseConfig {

@@ -1,6 +1,11 @@
+import { AlertCircle, CheckCircle2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { usePublicCatalogController } from "../../controllers/usePublicCatalogController";
-import { CATEGORIES, PROGRAM_STATUS_LABELS, UNIPATH_ASSETS } from "../../models/catalogModel";
+import {
+  CATEGORIES,
+  UNIPATH_ASSETS,
+  formatScoreRequirementsSummary,
+} from "../../models/catalogModel";
 import type { Category, DegreeType } from "../../models/types";
 
 const navItems = [
@@ -269,13 +274,6 @@ export function StudentExplorerView() {
               title="Explore Available Programs"
               copy="Search and filter the catalog to discover a direction that feels right for you."
             />
-            <div className="data-notice">
-              <strong>Catalog · verification status shown per entry</strong>
-              <span>
-                Program names and descriptions marked as pending verification must be confirmed with
-                the university before use.
-              </span>
-            </div>
             <div className="filters">
               <label className="search-control">
                 <span className="sr-only">Search programs</span>
@@ -327,10 +325,6 @@ export function StudentExplorerView() {
                     key={program.id}
                     onClick={() => setSelectedProgram(program)}
                   >
-                    <div className="program-card-top">
-                      <img src={program.icon} alt="" />
-                      <span>{PROGRAM_STATUS_LABELS[program.status]}</span>
-                    </div>
                     <p className="program-category">{program.category}</p>
                     <h3>{program.name}</h3>
                     <p>{program.description}</p>
@@ -391,18 +385,73 @@ export function StudentExplorerView() {
                   <input name="name" type="text" placeholder="How should we address you?" />
                 </label>
                 <label>
-                  SASE score
+                  Overall SASE score
                   <input
                     name="score"
                     type="number"
                     min="0"
+                    max="1000"
                     step="any"
                     inputMode="decimal"
-                    placeholder="Enter the score shown on your result"
+                    placeholder="Enter overall SASE score (e.g. 105)"
                     aria-describedby="score-help score-error"
                   />
-                  <small id="score-help">This demo does not apply official score thresholds.</small>
+                  <small id="score-help">
+                    Enter your overall SASE score separately alongside your four sub-scores.
+                  </small>
                 </label>
+
+                <div className="score-subgrid">
+                  <label>
+                    Aptitude
+                    <input
+                      name="aptitude"
+                      type="number"
+                      min="0"
+                      max="1000"
+                      step="any"
+                      inputMode="decimal"
+                      placeholder="Score"
+                    />
+                  </label>
+                  <label>
+                    English
+                    <input
+                      name="english"
+                      type="number"
+                      min="0"
+                      max="1000"
+                      step="any"
+                      inputMode="decimal"
+                      placeholder="Score"
+                    />
+                  </label>
+                  <label>
+                    Math
+                    <input
+                      name="math"
+                      type="number"
+                      min="0"
+                      max="1000"
+                      step="any"
+                      inputMode="decimal"
+                      placeholder="Score"
+                    />
+                  </label>
+                  <label>
+                    Science
+                    <input
+                      name="science"
+                      type="number"
+                      min="0"
+                      max="1000"
+                      step="any"
+                      inputMode="decimal"
+                      placeholder="Score"
+                    />
+                  </label>
+                </div>
+
                 <label>
                   Preferred academic category
                   <select name="preference" defaultValue="All">
@@ -423,7 +472,7 @@ export function StudentExplorerView() {
                 >
                   {isLoadingRecommendations ? (
                     <>
-                      <span className="spinner" /> Generating your shortlist…
+                      <span className="spinner" /> Evaluating your scores…
                     </>
                   ) : (
                     "Find Matching Programs"
@@ -431,18 +480,91 @@ export function StudentExplorerView() {
                 </button>
                 {recommendations && (
                   <div className="recommendation-results" aria-live="polite">
-                    <strong>Illustrative matches</strong>
-                    <p>Based on your preferred category, not admission criteria.</p>
-                    {recommendations.map((program) => (
-                      <button
-                        type="button"
-                        key={program.id}
-                        onClick={() => setSelectedProgram(program)}
-                      >
-                        {program.name}
-                        <span>→</span>
-                      </button>
-                    ))}
+                    <strong>
+                      {recommendations.studentName
+                        ? `Eligibility results for ${recommendations.studentName}`
+                        : "Eligibility & Shortlist Results"}
+                    </strong>
+                    <p>
+                      Compared against active MSUPath program thresholds
+                      {recommendations.preference !== "All"
+                        ? ` in ${recommendations.preference}`
+                        : " across all categories"}
+                      .
+                    </p>
+
+                    <div className="recommendation-group">
+                      <div className="recommendation-group-title recommendation-group-title--pass">
+                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span>Qualified Matches ({recommendations.qualified.length})</span>
+                      </div>
+                      {recommendations.qualified.length > 0 ? (
+                        recommendations.qualified.map((match) => {
+                          const reqLabels = formatScoreRequirementsSummary(
+                            match.program.scoreRequirements,
+                          );
+                          return (
+                            <button
+                              type="button"
+                              key={match.program.id}
+                              onClick={() => setSelectedProgram(match.program)}
+                            >
+                              <span className="recommendation-item-main">
+                                <span className="recommendation-item-title">
+                                  {match.program.name}
+                                </span>
+                                <span className="recommendation-item-meta">
+                                  {match.program.category} ·{" "}
+                                  {reqLabels.length > 0
+                                    ? `Meets ${reqLabels.join(" · ")}`
+                                    : "No minimum score threshold set"}
+                                </span>
+                              </span>
+                              <span aria-hidden="true">→</span>
+                            </button>
+                          );
+                        })
+                      ) : (
+                        <p className="recommendation-empty">
+                          {recommendations.nearMatches.length > 0
+                            ? "No programs in this category pass every threshold with your entered scores yet. Review the score gaps below."
+                            : "No programs are currently listed in this category."}
+                        </p>
+                      )}
+                    </div>
+
+                    {recommendations.nearMatches.length > 0 && (
+                      <div className="recommendation-group">
+                        <div className="recommendation-group-title recommendation-group-title--gap">
+                          <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span>
+                            Near-Matches · Score Gaps ({recommendations.nearMatches.length})
+                          </span>
+                        </div>
+                        {recommendations.nearMatches.slice(0, 5).map((match) => (
+                          <button
+                            type="button"
+                            key={match.program.id}
+                            onClick={() => setSelectedProgram(match.program)}
+                          >
+                            <span className="recommendation-item-main">
+                              <span className="recommendation-item-title">
+                                {match.program.name}
+                              </span>
+                              <span className="recommendation-gap">
+                                {match.gaps
+                                  .map(
+                                    (gap) =>
+                                      `${gap.label}: ${gap.actual} / ${gap.required} min (-${gap.deficit})`,
+                                  )
+                                  .join(" · ")}
+                              </span>
+                            </span>
+                            <span aria-hidden="true">→</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
                 <button type="button" className="text-button" onClick={() => setGuideOpen(true)}>
@@ -557,18 +679,45 @@ export function StudentExplorerView() {
             >
               ×
             </button>
-            <img className="modal-icon" src={selectedProgram.icon} alt="" />
-            <p className="eyebrow">
-              {selectedProgram.category} · {PROGRAM_STATUS_LABELS[selectedProgram.status].toUpperCase()}
-            </p>
+            <p className="eyebrow">{selectedProgram.category.toUpperCase()}</p>
             <h2 id="program-title">{selectedProgram.name}</h2>
             <p>{selectedProgram.description}</p>
             <div className="modal-detail">
               <span>Degree type</span>
               <strong>{selectedProgram.degree}</strong>
             </div>
+            {(() => {
+              const reqLabels = formatScoreRequirementsSummary(selectedProgram.scoreRequirements);
+              return (
+                <div className="modal-detail modal-detail--stacked">
+                  <span>Score requirements</span>
+                  <strong>
+                    {reqLabels.length > 0
+                      ? reqLabels.join(" · ")
+                      : "No specific score cutoff configured"}
+                  </strong>
+                </div>
+              );
+            })()}
+            {(() => {
+              const careers = selectedProgram.possibleCareers ?? [];
+              return (
+                <div className="modal-careers">
+                  <span>Possible careers</span>
+                  {careers.length > 0 ? (
+                    <ul>
+                      {careers.map((career) => (
+                        <li key={career}>{career}</li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p>Confirm specific career tracks with the offering college.</p>
+                  )}
+                </div>
+              );
+            })()}
             <div className="data-notice">
-              <strong>{PROGRAM_STATUS_LABELS[selectedProgram.status]}</strong>
+              <strong>Reminder</strong>
               <span>
                 Official curriculum, college affiliation, admission criteria, and availability
                 should always be confirmed with the university.

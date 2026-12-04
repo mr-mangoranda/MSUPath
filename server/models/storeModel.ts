@@ -13,6 +13,14 @@ export type DegreeType = "Bachelor of Science" | "Bachelor of Arts";
 export type ProgramStatus = "verified" | "pending_verification" | "archived";
 export type AdminRole = "super_admin" | "admin";
 
+export interface ScoreRequirements {
+  minSaseScore: number | null;
+  minAptitude: number | null;
+  minEnglish: number | null;
+  minMath: number | null;
+  minScience: number | null;
+}
+
 export interface ProgramRecord {
   id: string;
   name: string;
@@ -21,7 +29,69 @@ export interface ProgramRecord {
   description: string;
   icon: string;
   status: ProgramStatus;
+  scoreRequirements: ScoreRequirements;
+  possibleCareers: string[];
   updatedAt: string;
+}
+
+export const EMPTY_SCORE_REQUIREMENTS: ScoreRequirements = {
+  minSaseScore: null,
+  minAptitude: null,
+  minEnglish: null,
+  minMath: null,
+  minScience: null,
+};
+
+const SEEDED_CAREERS_BY_ID: Record<string, string[]> = {
+  "prog-bsn": [
+    "Registered Nurse",
+    "Clinical Nurse Specialist",
+    "Public Health Nurse",
+    "Nurse Educator",
+  ],
+  "prog-bsa": [
+    "Agricultural Scientist",
+    "Agribusiness Manager",
+    "Crop & Soil Specialist",
+    "Farm Systems Consultant",
+  ],
+  "prog-bsce": [
+    "Structural Engineer",
+    "Construction Project Engineer",
+    "Transportation Engineer",
+    "Water Resources Engineer",
+  ],
+  "prog-bsbio": [
+    "Research Biologist",
+    "Microbiologist",
+    "Environmental Conservationist",
+    "Laboratory Specialist",
+  ],
+  "prog-bsmath": [
+    "Data Analyst",
+    "Actuary",
+    "Quantitative Researcher",
+    "Mathematics Educator",
+  ],
+  "prog-bapolsci": [
+    "Policy Analyst",
+    "Public Administration Officer",
+    "Foreign Service Staff",
+    "Legislative Researcher",
+  ],
+};
+
+const FALLBACK_CAREERS_BY_CATEGORY: Record<Category, string[]> = {
+  Technology: ["Software Developer", "Systems Analyst", "IT Project Specialist"],
+  Agriculture: ["Agricultural Specialist", "Agribusiness Officer", "Resource Consultant"],
+  Engineering: ["Design Engineer", "Project Engineer", "Technical Operations Lead"],
+  Science: ["Research Scientist", "Laboratory Analyst", "Technical Specialist"],
+  Education: ["Educator & Curriculum Specialist", "Academic Advisor", "Public Policy Officer"],
+  Business: ["Business Analyst", "Operations Manager", "Financial & Enterprise Specialist"],
+};
+
+export function getDefaultCareersForProgram(id: string, category: Category): string[] {
+  return [...(SEEDED_CAREERS_BY_ID[id] ?? FALLBACK_CAREERS_BY_CATEGORY[category])];
 }
 
 export interface SaseConfig {
@@ -81,6 +151,14 @@ function createInitialStore(): StoreSchema {
         description: "Explore compassionate care, health, and the foundations of clinical practice.",
         icon: "/assets/aistudio/ec234_c070364f.svg",
         status: "pending_verification",
+        scoreRequirements: {
+          minSaseScore: 100,
+          minAptitude: null,
+          minEnglish: null,
+          minMath: null,
+          minScience: 20,
+        },
+        possibleCareers: SEEDED_CAREERS_BY_ID["prog-bsn"],
         updatedAt: now,
       },
       {
@@ -92,6 +170,8 @@ function createInitialStore(): StoreSchema {
           "Explore food systems, sustainable production, and responsible resource management.",
         icon: "/assets/aistudio/96ac9_92bece77.svg",
         status: "pending_verification",
+        scoreRequirements: { ...EMPTY_SCORE_REQUIREMENTS },
+        possibleCareers: SEEDED_CAREERS_BY_ID["prog-bsa"],
         updatedAt: now,
       },
       {
@@ -102,6 +182,14 @@ function createInitialStore(): StoreSchema {
         description: "Explore the design of resilient structures, infrastructure, and communities.",
         icon: "/assets/aistudio/91ff5_0f987cec.svg",
         status: "pending_verification",
+        scoreRequirements: {
+          minSaseScore: 100,
+          minAptitude: null,
+          minEnglish: null,
+          minMath: 15,
+          minScience: null,
+        },
+        possibleCareers: SEEDED_CAREERS_BY_ID["prog-bsce"],
         updatedAt: now,
       },
       {
@@ -112,6 +200,8 @@ function createInitialStore(): StoreSchema {
         description: "Understand living systems through scientific inquiry and discovery.",
         icon: "/assets/aistudio/995ac_2640a2ee.svg",
         status: "pending_verification",
+        scoreRequirements: { ...EMPTY_SCORE_REQUIREMENTS },
+        possibleCareers: SEEDED_CAREERS_BY_ID["prog-bsbio"],
         updatedAt: now,
       },
       {
@@ -122,6 +212,8 @@ function createInitialStore(): StoreSchema {
         description: "Develop analytical thinking through mathematical ideas and problem-solving.",
         icon: "/assets/aistudio/948b2_609ae951.svg",
         status: "pending_verification",
+        scoreRequirements: { ...EMPTY_SCORE_REQUIREMENTS },
+        possibleCareers: SEEDED_CAREERS_BY_ID["prog-bsmath"],
         updatedAt: now,
       },
       {
@@ -132,6 +224,8 @@ function createInitialStore(): StoreSchema {
         description: "Examine governance, public policy, and the institutions that shape society.",
         icon: "/assets/aistudio/7feae_d250beaf.svg",
         status: "pending_verification",
+        scoreRequirements: { ...EMPTY_SCORE_REQUIREMENTS },
+        possibleCareers: SEEDED_CAREERS_BY_ID["prog-bapolsci"],
         updatedAt: now,
       },
     ],
@@ -165,6 +259,23 @@ function normalizeStore(parsed: StoreSchema): StoreSchema {
       claimedAt: parsed.admin.claimedAt,
     });
     delete parsed.admin;
+  }
+  if (Array.isArray(parsed.programs)) {
+    parsed.programs = parsed.programs.map((program) => ({
+      ...program,
+      scoreRequirements: {
+        minSaseScore: program.scoreRequirements?.minSaseScore ?? null,
+        minAptitude: program.scoreRequirements?.minAptitude ?? null,
+        minEnglish: program.scoreRequirements?.minEnglish ?? null,
+        minMath: program.scoreRequirements?.minMath ?? null,
+        minScience: program.scoreRequirements?.minScience ?? null,
+      },
+      possibleCareers: Array.isArray(program.possibleCareers)
+        ? program.possibleCareers
+        : getDefaultCareersForProgram(program.id, program.category),
+    }));
+  } else {
+    parsed.programs = [];
   }
   return parsed;
 }

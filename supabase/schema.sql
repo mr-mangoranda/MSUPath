@@ -45,8 +45,21 @@ create table if not exists public.unipath_programs (
   status text not null default 'pending_verification' check (
     status in ('verified', 'pending_verification', 'archived')
   ),
+  min_sase_score numeric,
+  min_aptitude numeric,
+  min_english numeric,
+  min_math numeric,
+  min_science numeric,
+  possible_careers text[] not null default '{}',
   updated_at timestamptz not null default now()
 );
+
+alter table public.unipath_programs add column if not exists min_sase_score numeric;
+alter table public.unipath_programs add column if not exists min_aptitude numeric;
+alter table public.unipath_programs add column if not exists min_english numeric;
+alter table public.unipath_programs add column if not exists min_math numeric;
+alter table public.unipath_programs add column if not exists min_science numeric;
+alter table public.unipath_programs add column if not exists possible_careers text[] not null default '{}';
 
 create table if not exists public.unipath_sase_config (
   id integer primary key default 1 check (id = 1),
@@ -87,15 +100,56 @@ create policy "Public read SASE config"
   using (true);
 
 -- Seed initial MSUPath catalog & SASE guidance settings
-insert into public.unipath_programs (id, name, category, degree, description, icon, status)
+insert into public.unipath_programs (
+  id,
+  name,
+  category,
+  degree,
+  description,
+  icon,
+  status,
+  min_sase_score,
+  min_aptitude,
+  min_english,
+  min_math,
+  min_science,
+  possible_careers
+)
 values
-  ('prog-bsn', 'Bachelor of Science in Nursing', 'Science', 'Bachelor of Science', 'Explore compassionate care, health, and the foundations of clinical practice.', '/assets/aistudio/ec234_c070364f.svg', 'pending_verification'),
-  ('prog-bsa', 'Bachelor of Science in Agriculture', 'Agriculture', 'Bachelor of Science', 'Explore food systems, sustainable production, and responsible resource management.', '/assets/aistudio/96ac9_92bece77.svg', 'pending_verification'),
-  ('prog-bsce', 'Bachelor of Science in Civil Engineering', 'Engineering', 'Bachelor of Science', 'Explore the design of resilient structures, infrastructure, and communities.', '/assets/aistudio/91ff5_0f987cec.svg', 'pending_verification'),
-  ('prog-bsbio', 'Bachelor of Science in Biology', 'Science', 'Bachelor of Science', 'Understand living systems through scientific inquiry and discovery.', '/assets/aistudio/995ac_2640a2ee.svg', 'pending_verification'),
-  ('prog-bsmath', 'Bachelor of Science in Mathematics', 'Science', 'Bachelor of Science', 'Develop analytical thinking through mathematical ideas and problem-solving.', '/assets/aistudio/948b2_609ae951.svg', 'pending_verification'),
-  ('prog-bapolsci', 'Bachelor of Arts in Political Science', 'Education', 'Bachelor of Arts', 'Examine governance, public policy, and the institutions that shape society.', '/assets/aistudio/7feae_d250beaf.svg', 'pending_verification')
+  ('prog-bsn', 'Bachelor of Science in Nursing', 'Science', 'Bachelor of Science', 'Explore compassionate care, health, and the foundations of clinical practice.', '/assets/aistudio/ec234_c070364f.svg', 'pending_verification', 100, null, null, null, 20, array['Registered Nurse', 'Clinical Nurse Specialist', 'Public Health Nurse', 'Nurse Educator']),
+  ('prog-bsa', 'Bachelor of Science in Agriculture', 'Agriculture', 'Bachelor of Science', 'Explore food systems, sustainable production, and responsible resource management.', '/assets/aistudio/96ac9_92bece77.svg', 'pending_verification', null, null, null, null, null, array['Agricultural Scientist', 'Agribusiness Manager', 'Crop & Soil Specialist', 'Farm Systems Consultant']),
+  ('prog-bsce', 'Bachelor of Science in Civil Engineering', 'Engineering', 'Bachelor of Science', 'Explore the design of resilient structures, infrastructure, and communities.', '/assets/aistudio/91ff5_0f987cec.svg', 'pending_verification', 100, null, null, 15, null, array['Structural Engineer', 'Construction Project Engineer', 'Transportation Engineer', 'Water Resources Engineer']),
+  ('prog-bsbio', 'Bachelor of Science in Biology', 'Science', 'Bachelor of Science', 'Understand living systems through scientific inquiry and discovery.', '/assets/aistudio/995ac_2640a2ee.svg', 'pending_verification', null, null, null, null, null, array['Research Biologist', 'Microbiologist', 'Environmental Conservationist', 'Laboratory Specialist']),
+  ('prog-bsmath', 'Bachelor of Science in Mathematics', 'Science', 'Bachelor of Science', 'Develop analytical thinking through mathematical ideas and problem-solving.', '/assets/aistudio/948b2_609ae951.svg', 'pending_verification', null, null, null, null, null, array['Data Analyst', 'Actuary', 'Quantitative Researcher', 'Mathematics Educator']),
+  ('prog-bapolsci', 'Bachelor of Arts in Political Science', 'Education', 'Bachelor of Arts', 'Examine governance, public policy, and the institutions that shape society.', '/assets/aistudio/7feae_d250beaf.svg', 'pending_verification', null, null, null, null, null, array['Policy Analyst', 'Public Administration Officer', 'Foreign Service Staff', 'Legislative Researcher'])
 on conflict (id) do nothing;
+
+-- Backfill sample SASE cutoffs on existing seeded rows only when no thresholds are set yet
+update public.unipath_programs
+set min_sase_score = 100, min_science = 20
+where id = 'prog-bsn'
+  and min_sase_score is null
+  and min_aptitude is null
+  and min_english is null
+  and min_math is null
+  and min_science is null;
+
+update public.unipath_programs
+set min_sase_score = 100, min_math = 15
+where id = 'prog-bsce'
+  and min_sase_score is null
+  and min_aptitude is null
+  and min_english is null
+  and min_math is null
+  and min_science is null;
+
+-- Backfill possible careers on existing seeded rows when empty
+update public.unipath_programs set possible_careers = array['Registered Nurse', 'Clinical Nurse Specialist', 'Public Health Nurse', 'Nurse Educator'] where id = 'prog-bsn' and cardinality(possible_careers) = 0;
+update public.unipath_programs set possible_careers = array['Agricultural Scientist', 'Agribusiness Manager', 'Crop & Soil Specialist', 'Farm Systems Consultant'] where id = 'prog-bsa' and cardinality(possible_careers) = 0;
+update public.unipath_programs set possible_careers = array['Structural Engineer', 'Construction Project Engineer', 'Transportation Engineer', 'Water Resources Engineer'] where id = 'prog-bsce' and cardinality(possible_careers) = 0;
+update public.unipath_programs set possible_careers = array['Research Biologist', 'Microbiologist', 'Environmental Conservationist', 'Laboratory Specialist'] where id = 'prog-bsbio' and cardinality(possible_careers) = 0;
+update public.unipath_programs set possible_careers = array['Data Analyst', 'Actuary', 'Quantitative Researcher', 'Mathematics Educator'] where id = 'prog-bsmath' and cardinality(possible_careers) = 0;
+update public.unipath_programs set possible_careers = array['Policy Analyst', 'Public Administration Officer', 'Foreign Service Staff', 'Legislative Researcher'] where id = 'prog-bapolsci' and cardinality(possible_careers) = 0;
 
 insert into public.unipath_sase_config (
   id,

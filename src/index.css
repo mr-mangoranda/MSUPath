@@ -511,6 +511,7 @@
   display: grid;
   grid-template-columns: minmax(280px, 1fr) 230px 230px;
   gap: 12px;
+  margin-top: 28px;
 }
 .filters label {
   position: relative;
@@ -592,24 +593,8 @@
   transform: translateY(-5px);
   box-shadow: 0 18px 35px rgba(6, 78, 59, 0.1);
 }
-.program-card-top {
-  width: 100%;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-.program-card-top > img {
-  width: 27px;
-  height: 27px;
-}
-.program-card-top span {
-  color: var(--wine);
-  font: 500 10px "Inter:Medium", Inter, sans-serif;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-}
 .program-category {
-  margin-top: 23px;
+  margin-top: 0;
   color: var(--emerald) !important;
   font: 600 10px "Inter:Semi Bold", Inter, sans-serif !important;
   text-transform: uppercase;
@@ -725,13 +710,25 @@
   color: var(--forest);
   font: 600 23px "Inter:Semi Bold", Inter, sans-serif;
 }
-.recommendation-form > label {
+.recommendation-form > label,
+.score-subgrid > label {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin-top: 19px;
   color: #2f3c36;
   font: 500 12px "Inter:Medium", Inter, sans-serif;
+}
+.recommendation-form > label {
+  margin-top: 19px;
+}
+.score-subgrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+.score-subgrid input {
+  font-variant-numeric: tabular-nums;
 }
 .recommendation-form label > small {
   color: var(--muted);
@@ -773,7 +770,7 @@
 .recommendation-results {
   margin-top: 16px;
   padding: 16px;
-  background: #f2f7f3;
+  background: #f8faf7;
   border: 1px solid #cfe0d2;
 }
 .recommendation-results > strong {
@@ -781,19 +778,70 @@
   font: 600 13px "Inter:Semi Bold", Inter, sans-serif;
 }
 .recommendation-results > p {
-  margin: 4px 0 10px;
+  margin: 4px 0 12px;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 11px;
+  line-height: 1.45;
+}
+.recommendation-group {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #d8e4da;
+}
+.recommendation-group-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  font: 600 11px "Inter:Semi Bold", Inter, sans-serif;
+  letter-spacing: 0.02em;
+}
+.recommendation-group-title--pass {
+  color: var(--forest);
+}
+.recommendation-group-title--gap {
+  color: var(--wine);
 }
 .recommendation-results button {
   width: 100%;
   display: flex;
+  align-items: center;
   justify-content: space-between;
+  gap: 12px;
   padding: 9px 0;
   color: var(--emerald);
-  border-top: 1px solid #d8e4da;
+  border-top: 1px solid #e4ede6;
   text-align: left;
   font: 500 11px "Inter:Medium", Inter, sans-serif;
+}
+.recommendation-results button:hover .recommendation-item-title {
+  text-decoration: underline;
+}
+.recommendation-item-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.recommendation-item-title {
+  color: var(--forest);
+  font: 600 12px/1.35 "Inter:Semi Bold", Inter, sans-serif;
+}
+.recommendation-item-meta {
+  color: var(--muted);
+  font: 400 11px/1.4 "Inter:Regular", Inter, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.recommendation-gap {
+  color: var(--wine);
+  font: 500 11px/1.45 "JetBrains Mono", monospace;
+  font-variant-numeric: tabular-nums;
+}
+.recommendation-empty {
+  padding: 6px 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
 }
 .text-button {
   width: 100%;
@@ -953,11 +1001,6 @@ footer {
   font-size: 24px;
   line-height: 1;
 }
-.modal-icon {
-  width: 33px;
-  height: 33px;
-  margin-bottom: 25px;
-}
 .modal h2 {
   margin: 10px 45px 16px 0;
   color: var(--forest);
@@ -972,18 +1015,67 @@ footer {
 .modal-detail {
   display: flex;
   justify-content: space-between;
+  gap: 16px;
   margin: 25px 0;
   padding: 15px 0;
   border-block: 1px solid var(--border);
   font-size: 12px;
 }
+.modal-detail--stacked {
+  margin-top: -26px;
+  border-top: 0;
+}
 .modal-detail span {
   color: var(--muted);
+  white-space: nowrap;
 }
 .modal-detail strong {
   color: var(--forest);
   font-family: "Inter:Semi Bold", Inter, sans-serif;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.modal-careers {
+  margin: -12px 0 22px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+}
+.modal-careers > span {
+  display: block;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+.modal-careers ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 18px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.modal-careers li {
+  position: relative;
+  padding-left: 12px;
+  color: var(--forest);
+  font-family: "Inter:Medium", Inter, sans-serif;
+  font-weight: 500;
+  line-height: 1.45;
+}
+.modal-careers li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 7px;
+  width: 4px;
+  height: 4px;
+  background: var(--emerald);
+}
+.modal-careers p {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
 }
 .modal .data-notice {
   margin: 0 0 22px;
@@ -1210,6 +1302,9 @@ footer {
   .recommendation-form {
     padding: 23px;
   }
+  .score-subgrid {
+    grid-template-columns: 1fr;
+  }
   .footer-grid {
     grid-template-columns: 1fr 1fr;
     gap: 38px 25px;
@@ -1229,6 +1324,9 @@ footer {
   }
   .modal h2 {
     font-size: 25px;
+  }
+  .modal-careers ul {
+    grid-template-columns: 1fr;
   }
 }
 
