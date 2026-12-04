@@ -4,16 +4,19 @@ import type {
   AdminRole,
   Category,
   CategoryDefinition,
+  CourseFormValues,
   DegreeType,
   EvaluatedProgramMatch,
+  FitStatus,
   ProgramFormValues,
   ProgramRecord,
   ProgramStatus,
   SaseConfig,
-  SaseRecommendationResult,
   SaseScoreSubmission,
   ScoreGap,
   ScoreRequirements,
+  ScoreRuleFormValues,
+  SemesterType,
 } from "./types";
 
 export const UNIPATH_ASSETS = {
@@ -64,6 +67,15 @@ export const CATEGORIES: CategoryDefinition[] = [
 
 export const DEGREE_TYPES: DegreeType[] = ["Bachelor of Science", "Bachelor of Arts"];
 
+export const SEMESTER_OPTIONS: SemesterType[] = ["1st Semester", "2nd Semester", "Summer"];
+
+export const FIT_STATUS_ORDER: FitStatus[] = [
+  "Highly Recommended",
+  "Qualified",
+  "Conditional",
+  "Not Qualified",
+];
+
 export const PROGRAM_STATUS_LABELS: Record<ProgramStatus, string> = {
   verified: "Verified",
   pending_verification: "Pending verification",
@@ -81,6 +93,26 @@ export const EMPTY_SCORE_REQUIREMENTS: ScoreRequirements = {
   minEnglish: null,
   minMath: null,
   minScience: null,
+};
+
+export const SASE_SUBTEST_MAX = {
+  total: 180,
+  aptitude: 30,
+  english: 80,
+  math: 40,
+  science: 30,
+} as const;
+
+export const DEFAULT_SCORE_RULE_VALUES: ScoreRuleFormValues = {
+  minMath: 20,
+  minScience: 15,
+  minEnglish: 40,
+  minAptitude: 15,
+  minTotalScore: 90,
+  weightMath: 0.25,
+  weightScience: 0.25,
+  weightEnglish: 0.25,
+  weightAptitude: 0.25,
 };
 
 export function normalizeScoreRequirements(req?: ScoreRequirements | null): ScoreRequirements {
@@ -123,12 +155,13 @@ const THRESHOLD_CHECKS: {
   reqKey: keyof ScoreRequirements;
   scoreKey: keyof SaseScoreSubmission;
   label: string;
+  max: number;
 }[] = [
-  { reqKey: "minSaseScore", scoreKey: "saseScore", label: "Overall SASE" },
-  { reqKey: "minAptitude", scoreKey: "aptitude", label: "Aptitude" },
-  { reqKey: "minEnglish", scoreKey: "english", label: "English" },
-  { reqKey: "minMath", scoreKey: "math", label: "Math" },
-  { reqKey: "minScience", scoreKey: "science", label: "Science" },
+  { reqKey: "minSaseScore", scoreKey: "saseScore", label: "Overall SASE", max: SASE_SUBTEST_MAX.total },
+  { reqKey: "minAptitude", scoreKey: "aptitude", label: "Aptitude", max: SASE_SUBTEST_MAX.aptitude },
+  { reqKey: "minEnglish", scoreKey: "english", label: "English", max: SASE_SUBTEST_MAX.english },
+  { reqKey: "minMath", scoreKey: "math", label: "Math", max: SASE_SUBTEST_MAX.math },
+  { reqKey: "minScience", scoreKey: "science", label: "Science", max: SASE_SUBTEST_MAX.science },
 ];
 
 function countConfiguredThresholds(req?: ScoreRequirements | null): number {
@@ -169,12 +202,11 @@ export function evaluateProgramEligibility(
   };
 }
 
-export function buildSaseRecommendations(
+export function evaluateCutoffShortlist(
   programs: ProgramRecord[],
   scores: SaseScoreSubmission,
   preference: "All" | Category,
-  studentName: string,
-): SaseRecommendationResult {
+): { qualified: EvaluatedProgramMatch[]; nearMatches: EvaluatedProgramMatch[] } {
   const evaluated = programs.map((program) =>
     evaluateProgramEligibility(program, scores, preference),
   );
@@ -197,12 +229,7 @@ export function buildSaseRecommendations(
       return a.program.name.localeCompare(b.program.name);
     });
 
-  return {
-    studentName: studentName.trim(),
-    preference,
-    qualified,
-    nearMatches,
-  };
+  return { qualified, nearMatches };
 }
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -302,10 +329,10 @@ export function validateProgramForm(values: ProgramFormValues): string | null {
   if (values.description.trim().length < 10) {
     return "Description must be at least 10 characters.";
   }
-  for (const { reqKey, label } of THRESHOLD_CHECKS) {
+  for (const { reqKey, label, max } of THRESHOLD_CHECKS) {
     const val = values.scoreRequirements[reqKey];
-    if (val !== null && (!Number.isFinite(val) || val < 0 || val > 1000)) {
-      return `${label} threshold must be a valid number between 0 and 1000.`;
+    if (val !== null && (!Number.isFinite(val) || val < 0 || val > max)) {
+      return `${label} threshold must be a valid number between 0 and ${max}.`;
     }
   }
   if (values.possibleCareers.length > 12) {
@@ -319,9 +346,73 @@ export function validateProgramForm(values: ProgramFormValues): string | null {
   return null;
 }
 
+export function validateCourseForm(values: CourseFormValues): string | null {
+  if (values.courseCode.trim().length < 2 || values.courseCode.trim().length > 24) {
+    return "Course code must be between 2 and 24 characters.";
+  }
+  if (values.courseTitle.trim().length < 3 || values.courseTitle.trim().length > 140) {
+    return "Course title must be between 3 and 140 characters.";
+  }
+  if (!Number.isInteger(values.units) || values.units < 1 || values.units > 12) {
+    return "Units must be a whole number between 1 and 12.";
+  }
+  if (!Number.isInteger(values.yearLevel) || values.yearLevel < 1 || values.yearLevel > 5) {
+    return "Year level must be between 1 and 5.";
+  }
+  return null;
+}
+
+export function formatWeightSum(values: Pick<ScoreRuleFormValues, "weightMath" | "weightScience" | "weightEnglish" | "weightAptitude">): string {
+  const sum = values.weightMath + values.weightScience + values.weightEnglish + values.weightAptitude;
+  return Number.isFinite(sum) ? sum.toFixed(2) : "0.00";
+}
+
+export function validateScoreRuleForm(values: ScoreRuleFormValues): string | null {
+  const subjects: [number, string, number][] = [
+    [values.minMath, "Minimum Math", SASE_SUBTEST_MAX.math],
+    [values.minScience, "Minimum Science", SASE_SUBTEST_MAX.science],
+    [values.minEnglish, "Minimum English", SASE_SUBTEST_MAX.english],
+    [values.minAptitude, "Minimum Aptitude", SASE_SUBTEST_MAX.aptitude],
+  ];
+  for (const [val, label, max] of subjects) {
+    if (!Number.isFinite(val) || val < 0 || val > max) {
+      return `${label} must be between 0 and ${max}.`;
+    }
+  }
+  if (
+    !Number.isFinite(values.minTotalScore) ||
+    values.minTotalScore < 0 ||
+    values.minTotalScore > SASE_SUBTEST_MAX.total
+  ) {
+    return `Minimum Total Score must be between 0 and ${SASE_SUBTEST_MAX.total}.`;
+  }
+  const weights: [number, string][] = [
+    [values.weightMath, "Math weight"],
+    [values.weightScience, "Science weight"],
+    [values.weightEnglish, "English weight"],
+    [values.weightAptitude, "Aptitude weight"],
+  ];
+  for (const [val, label] of weights) {
+    if (!Number.isFinite(val) || val < 0 || val > 1) {
+      return `${label} must be between 0.00 and 1.00.`;
+    }
+  }
+  const cents = Math.round(
+    (values.weightMath + values.weightScience + values.weightEnglish + values.weightAptitude) * 100,
+  );
+  if (cents !== 100) {
+    return `Subject weights must sum to 1.00 (currently ${(cents / 100).toFixed(2)}).`;
+  }
+  return null;
+}
+
 export function validateSaseForm(values: Omit<SaseConfig, "updatedAt">): string | null {
-  if (!Number.isFinite(values.minimumNoticeScore) || values.minimumNoticeScore < 0) {
-    return "Reference score must be a valid non-negative number.";
+  if (
+    !Number.isFinite(values.minimumNoticeScore) ||
+    values.minimumNoticeScore < 0 ||
+    values.minimumNoticeScore > SASE_SUBTEST_MAX.total
+  ) {
+    return `Reference score must be a valid number between 0 and ${SASE_SUBTEST_MAX.total}.`;
   }
   if (values.guidanceHeadline.trim().length < 5) {
     return "Guidance headline must be at least 5 characters.";

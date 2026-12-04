@@ -16,11 +16,19 @@ import {
 } from "../controllers/authController.ts";
 import {
   createAdminProgram,
+  createAdminProgramCourse,
   deleteAdminProgram,
+  deleteAdminProgramCourse,
+  evaluatePublicAssessment,
   getAdminSaseSettings,
   getPublicPrograms,
+  listAdminAssessments,
+  listAdminAuditLogs,
+  listAdminProgramCourses,
   listAdminPrograms,
   updateAdminProgram,
+  updateAdminProgramCourse,
+  updateAdminProgramScoreRule,
   updateAdminSaseSettings,
 } from "../controllers/programController.ts";
 
@@ -31,8 +39,9 @@ export function createApiRouter(): Router {
     res.json({ status: "ok" });
   });
 
-  // Public student explorer catalog
+  // Public student explorer catalog & assessment evaluation
   router.get("/catalog", getPublicPrograms);
+  router.post("/assessments", evaluatePublicAssessment);
 
   // Admin authentication routes
   router.get("/admin/auth/status", getAuthStatus);
@@ -46,6 +55,15 @@ export function createApiRouter(): Router {
   router.post("/admin/programs", requireAdminAuth, createAdminProgram);
   router.put("/admin/programs/:id", requireAdminAuth, updateAdminProgram);
   router.delete("/admin/programs/:id", requireAdminAuth, deleteAdminProgram);
+
+  router.get("/admin/programs/:id/courses", requireAdminAuth, listAdminProgramCourses);
+  router.post("/admin/programs/:id/courses", requireAdminAuth, createAdminProgramCourse);
+  router.put("/admin/programs/:id/courses/:courseId", requireAdminAuth, updateAdminProgramCourse);
+  router.delete("/admin/programs/:id/courses/:courseId", requireAdminAuth, deleteAdminProgramCourse);
+  router.put("/admin/programs/:id/score-rules", requireAdminAuth, updateAdminProgramScoreRule);
+
+  router.get("/admin/audit-logs", requireAdminAuth, listAdminAuditLogs);
+  router.get("/admin/assessments", requireAdminAuth, listAdminAssessments);
 
   router.get("/admin/sase", requireAdminAuth, getAdminSaseSettings);
   router.put("/admin/sase", requireAdminAuth, updateAdminSaseSettings);

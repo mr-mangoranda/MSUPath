@@ -730,6 +730,33 @@
 .score-subgrid input {
   font-variant-numeric: tabular-nums;
 }
+.sase-total-readout {
+  margin-top: 14px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: #f8faf7;
+  border: 1px solid #cfe0d2;
+}
+.sase-total-readout span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--forest);
+  font: 600 12px "Inter:Semi Bold", Inter, sans-serif;
+}
+.sase-total-readout small {
+  color: var(--muted);
+  font: 400 10px/1.4 "Inter:Regular", Inter, sans-serif;
+}
+.sase-total-readout strong {
+  color: var(--forest);
+  font: 600 16px "JetBrains Mono", monospace;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 .recommendation-form label > small {
   color: var(--muted);
   font: 400 10px/1.5 "Inter:Regular", Inter, sans-serif;
@@ -1089,6 +1116,88 @@ footer {
   background: #f4e9ed;
   font-size: 12px;
   line-height: 1.6;
+}
+.modal-courses {
+  margin: -6px 0 22px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+}
+.modal-courses-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.modal-courses-header > span {
+  color: var(--muted);
+}
+.modal-courses-header > small {
+  color: var(--forest);
+  font-family: "Inter:Semi Bold", Inter, sans-serif;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.modal-course-list {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  overflow: hidden;
+}
+.modal-course-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 12px;
+  border-top: 1px solid var(--border);
+  background: #fff;
+}
+.modal-course-row:first-child {
+  border-top: 0;
+}
+.modal-course-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.modal-course-main strong {
+  color: var(--forest);
+  font: 600 12px/1.35 "Inter:Semi Bold", Inter, sans-serif;
+}
+.modal-course-main small {
+  color: var(--muted);
+  font: 400 11px/1.4 "Inter:Regular", Inter, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.modal-course-units {
+  flex-shrink: 0;
+  color: var(--emerald);
+  font: 600 11px/1.4 "JetBrains Mono", monospace;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.recommendation-group-title--warn {
+  color: #9a5b00;
+}
+.recommendation-item-score {
+  flex-shrink: 0;
+  color: var(--forest);
+  font: 600 11px/1.4 "JetBrains Mono", monospace;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.recommendation-toggle {
+  margin-top: 8px;
+  padding: 6px 0 !important;
+  border-top: 0 !important;
+  justify-content: flex-start !important;
+  color: var(--emerald) !important;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 .reveal {

@@ -10,12 +10,66 @@ export type DegreeType = "Bachelor of Science" | "Bachelor of Arts";
 
 export type ProgramStatus = "verified" | "pending_verification" | "archived";
 
+export type SemesterType = "1st Semester" | "2nd Semester" | "Summer";
+
+export type FitStatus =
+  | "Highly Recommended"
+  | "Qualified"
+  | "Conditional"
+  | "Not Qualified";
+
 export interface ScoreRequirements {
   minSaseScore: number | null;
   minAptitude: number | null;
   minEnglish: number | null;
   minMath: number | null;
   minScience: number | null;
+}
+
+export interface CourseRecord {
+  id: string;
+  programId: string;
+  courseCode: string;
+  courseTitle: string;
+  units: number;
+  yearLevel: number;
+  semester: SemesterType;
+  isMajor: boolean;
+}
+
+export interface CourseFormValues {
+  courseCode: string;
+  courseTitle: string;
+  units: number;
+  yearLevel: number;
+  semester: SemesterType;
+  isMajor: boolean;
+}
+
+export interface ProgramScoreRule {
+  programId: string;
+  minMath: number;
+  minScience: number;
+  minEnglish: number;
+  minAptitude: number;
+  minTotalScore: number;
+  weightMath: number;
+  weightScience: number;
+  weightEnglish: number;
+  weightAptitude: number;
+  updatedAt: string;
+}
+
+export interface ScoreRuleFormValues {
+  minMath: number;
+  minScience: number;
+  minEnglish: number;
+  minAptitude: number;
+  minTotalScore: number;
+  weightMath: number;
+  weightScience: number;
+  weightEnglish: number;
+  weightAptitude: number;
 }
 
 export interface ProgramRecord {
@@ -28,6 +82,8 @@ export interface ProgramRecord {
   status: ProgramStatus;
   scoreRequirements?: ScoreRequirements;
   possibleCareers?: string[];
+  courses?: CourseRecord[];
+  scoreRule?: ProgramScoreRule | null;
   updatedAt: string;
 }
 
@@ -65,11 +121,59 @@ export interface EvaluatedProgramMatch {
   matchesPreference: boolean;
 }
 
+export interface StudentAssessmentRecord {
+  id: string;
+  studentName: string;
+  preferredCategory: Category | null;
+  mathScore: number;
+  scienceScore: number;
+  englishScore: number;
+  aptitudeScore: number;
+  totalScore: number;
+  createdAt: string;
+}
+
+export interface StudentRecommendationRecord {
+  id: string;
+  assessmentId: string;
+  programId: string;
+  weightedScore: number;
+  fitStatus: FitStatus;
+  ruleRemarks: string;
+  evaluatedAt: string;
+}
+
+export interface AssessmentEvaluationResponse {
+  persisted: boolean;
+  assessment: StudentAssessmentRecord;
+  recommendations: StudentRecommendationRecord[];
+}
+
+export interface EngineEvaluatedMatch {
+  program: ProgramRecord;
+  weightedScore: number;
+  fitStatus: FitStatus;
+  ruleRemarks: string;
+  matchesPreference: boolean;
+}
+
 export interface SaseRecommendationResult {
   studentName: string;
   preference: "All" | Category;
+  assessment: StudentAssessmentRecord;
+  persisted: boolean;
+  engineMatches: EngineEvaluatedMatch[];
   qualified: EvaluatedProgramMatch[];
   nearMatches: EvaluatedProgramMatch[];
+}
+
+export interface ProgramAuditLogRecord {
+  id: number;
+  programId: string;
+  actionType: string;
+  oldStatus: string | null;
+  newStatus: string | null;
+  changedAt: string;
 }
 
 export interface SaseConfig {

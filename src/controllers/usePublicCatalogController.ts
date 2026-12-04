@@ -1,20 +1,26 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { buildSaseRecommendations, filterPrograms } from "../models/catalogModel";
+import {
+  FIT_STATUS_ORDER,
+  SASE_SUBTEST_MAX,
+  evaluateCutoffShortlist,
+  filterPrograms,
+} from "../models/catalogModel";
 import type {
   Category,
   DegreeType,
+  EngineEvaluatedMatch,
   ProgramRecord,
   SaseConfig,
   SaseRecommendationResult,
 } from "../models/types";
 import { catalogService } from "../services/catalogService";
 
-function parseScoreField(raw: FormDataEntryValue | null): number | null {
+function parseScoreField(raw: FormDataEntryValue | null, max: number): number | null {
   if (typeof raw !== "string") return null;
   const trimmed = raw.trim();
   if (!trimmed) return null;
   const parsed = Number(trimmed);
-  if (!Number.isFinite(parsed) || parsed < 0 || parsed > 1000) return null;
+  if (!Number.isFinite(parsed) || parsed < 0 || parsed > max) return null;
   return parsed;
 }
 
@@ -58,45 +64,94 @@ export function usePublicCatalogController() {
     setQuery("");
   };
 
-  const submitRecommendation = (event: FormEvent<HTMLFormElement>) => {
+  const submitRecommendation = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const studentName = String(data.get("name") ?? "");
-    const saseScore = parseScoreField(data.get("score"));
-    const aptitude = parseScoreField(data.get("aptitude"));
-    const english = parseScoreField(data.get("english"));
-    const math = parseScoreField(data.get("math"));
-    const science = parseScoreField(data.get("science"));
+    const studentName = String(data.get("name") ?? "").trim();
+    const aptitude = parseScoreField(data.get("aptitude"), SASE_SUBTEST_MAX.aptitude);
+    const english = parseScoreField(data.get("english"), SASE_SUBTEST_MAX.english);
+    const math = parseScoreField(data.get("math"), SASE_SUBTEST_MAX.math);
+    const science = parseScoreField(data.get("science"), SASE_SUBTEST_MAX.science);
     const preference = (data.get("preference") as "All" | Category) || "All";
 
-    if (
-      saseScore === null ||
-      aptitude === null ||
-      english === null ||
-      math === null ||
-      science === null
-    ) {
+    if (aptitude === null || english === null || math === null || science === null) {
       setFormError(
-        "Enter valid non-negative scores (0–1000) for Overall SASE, Aptitude, English, Math, and Science.",
+        "Enter valid scores within each subtest limit: Aptitude (0–30), English (0–80), Math (0–40), and Science (0–30).",
       );
       setRecommendations(null);
       return;
     }
 
+    const effectiveOverallSase = Number((aptitude + english + math + science).toFixed(2));
+
     setFormError("");
     setIsLoadingRecommendations(true);
     setRecommendations(null);
 
-    window.setTimeout(() => {
-      const evaluated = buildSaseRecommendations(
+    try {
+      const result = await catalogService.evaluateAssessment({
+        studentName: studentName || "Applicant",
+        preferredCategory: preference === "All" ? null : preference,
+        mathScore: math,
+        scienceScore: science,
+        englishScore: english,
+        aptitudeScore: aptitude,
+      });
+
+      const programMap = new Map(programs.map((p) => [p.id, p]));
+      const engineMatches: EngineEvaluatedMatch[] = [];
+
+      for (const rec of result.recommendations) {
+        const program = programMap.get(rec.programId);
+        if (!program) continue;
+        engineMatches.push({
+          program,
+          weightedScore: rec.weightedScore,
+          fitStatus: rec.fitStatus,
+          ruleRemarks: rec.ruleRemarks,
+          matchesPreference: preference === "All" || program.category === preference,
+        });
+      }
+
+      engineMatches.sort((a, b) => {
+        if (preference !== "All" && a.matchesPreference !== b.matchesPreference) {
+          return a.matchesPreference ? -1 : 1;
+        }
+        const statusDiff =
+          FIT_STATUS_ORDER.indexOf(a.fitStatus) - FIT_STATUS_ORDER.indexOf(b.fitStatus);
+        if (statusDiff !== 0) return statusDiff;
+        if (b.weightedScore !== a.weightedScore) return b.weightedScore - a.weightedScore;
+        return a.program.name.localeCompare(b.program.name);
+      });
+
+      const { qualified, nearMatches } = evaluateCutoffShortlist(
         programs,
-        { saseScore, aptitude, english, math, science },
+        {
+          saseScore: effectiveOverallSase,
+          aptitude,
+          english,
+          math,
+          science,
+        },
         preference,
-        studentName,
       );
-      setRecommendations(evaluated);
+
+      setRecommendations({
+        studentName: studentName,
+        preference,
+        assessment: result.assessment,
+        persisted: result.persisted,
+        engineMatches,
+        qualified,
+        nearMatches,
+      });
+    } catch (err) {
+      setFormError(
+        err instanceof Error ? err.message : "Unable to evaluate your scores right now.",
+      );
+    } finally {
       setIsLoadingRecommendations(false);
-    }, 350);
+    }
   };
 
   return {

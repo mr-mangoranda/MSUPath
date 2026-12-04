@@ -1,18 +1,47 @@
-import { ArrowRight, BookOpen, Plus } from "lucide-react";
+import { ArrowRight, BookOpen, History, Plus } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useProgramsController } from "../../controllers/useProgramsController";
+import { PROGRAM_STATUS_LABELS } from "../../models/catalogModel";
+import type { ProgramStatus } from "../../models/types";
 import { AdminLayout } from "../components/AdminLayout";
 import { StatusText } from "../components/StatusText";
 
+function formatAuditStatus(status: string | null): string {
+  if (!status) return "Unknown";
+  if (status in PROGRAM_STATUS_LABELS) {
+    return PROGRAM_STATUS_LABELS[status as ProgramStatus];
+  }
+  return status;
+}
+
 export function AdminDashboardView() {
-  const { programs, metrics, isLoading, error, reload } = useProgramsController();
+  const { programs, auditLogs, recentAssessments, metrics, isLoading, error, reload } =
+    useProgramsController();
   const navigate = useNavigate();
 
+  const programNameById = new Map(programs.map((p) => [p.id, p.name]));
+
   const summaryCards = [
-    { label: "Total Programs", value: metrics.total, note: "Active and archived entries" },
-    { label: "Verified", value: metrics.verified, note: "Confirmed for student catalog" },
-    { label: "Pending Review", value: metrics.pending, note: "Awaiting official confirmation" },
-    { label: "Archived", value: metrics.archived, note: "Hidden from student view" },
+    {
+      label: "Total Programs",
+      value: metrics.total,
+      note: `${metrics.verified} verified · ${metrics.pending} pending`,
+    },
+    {
+      label: "Cataloged Courses",
+      value: metrics.totalCourses,
+      note: "Curriculum subjects across programs",
+    },
+    {
+      label: "Student Assessments",
+      value: metrics.totalAssessments,
+      note: "Recent guidance evaluations logged",
+    },
+    {
+      label: "Archived",
+      value: metrics.archived,
+      note: "Hidden from student view",
+    },
   ];
 
   return (
@@ -156,6 +185,95 @@ export function AdminDashboardView() {
               </li>
             ))}
           </ul>
+        </section>
+      </div>
+
+      {/* Program Status Audit Log & Recent Student Assessments */}
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <section className="rounded-lg border border-[#d8e4da] bg-white lg:col-span-7">
+          <div className="flex items-center justify-between gap-4 border-b border-[#d8e4da] px-6 py-4">
+            <div>
+              <h2 className="text-sm font-bold text-[#064e3b]">Status Audit Log</h2>
+              <p className="mt-0.5 text-xs text-[#62716a]">
+                Automatic history of program verification status changes.
+              </p>
+            </div>
+            <History className="h-4 w-4 text-[#62716a]" aria-hidden="true" />
+          </div>
+
+          {auditLogs.length === 0 ? (
+            <div className="px-6 py-10 text-center text-xs text-[#62716a]">
+              No program status changes recorded yet. Updating a program&apos;s status logs an
+              audit entry automatically.
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-left text-xs">
+                <thead>
+                  <tr className="border-b border-[#d8e4da] bg-[#f8faf7] text-[11px] font-semibold text-[#62716a]">
+                    <th className="px-6 py-3">Program</th>
+                    <th className="px-4 py-3">Transition</th>
+                    <th className="px-6 py-3 text-right">Changed</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#d8e4da]">
+                  {auditLogs.slice(0, 8).map((log) => (
+                    <tr key={log.id} className="hover:bg-[#f8faf7]">
+                      <td className="px-6 py-3 font-medium text-[#064e3b]">
+                        {programNameById.get(log.programId) ?? log.programId}
+                      </td>
+                      <td className="px-4 py-3 text-[#34423b] whitespace-nowrap">
+                        <span>{formatAuditStatus(log.oldStatus)}</span>
+                        <span className="mx-1.5 text-[#62716a]" aria-hidden="true">
+                          →
+                        </span>
+                        <span className="font-semibold text-[#064e3b]">
+                          {formatAuditStatus(log.newStatus)}
+                        </span>
+                      </td>
+                      <td className="px-6 py-3 text-right font-mono text-[11px] text-[#62716a] tabular-nums whitespace-nowrap">
+                        {new Date(log.changedAt).toLocaleString()}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        <section className="rounded-lg border border-[#d8e4da] bg-white lg:col-span-5">
+          <div className="border-b border-[#d8e4da] px-6 py-4">
+            <h2 className="text-sm font-bold text-[#064e3b]">Recent Assessments</h2>
+            <p className="mt-0.5 text-xs text-[#62716a]">
+              Latest score evaluations submitted through SASE Guidance.
+            </p>
+          </div>
+          {recentAssessments.length === 0 ? (
+            <div className="px-6 py-10 text-center text-xs text-[#62716a]">
+              No student assessments evaluated yet.
+            </div>
+          ) : (
+            <ul className="divide-y divide-[#d8e4da] px-6">
+              {recentAssessments.slice(0, 6).map((item) => (
+                <li
+                  key={item.id}
+                  className="flex items-center justify-between gap-3 py-3 text-xs"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold text-[#064e3b]">{item.studentName}</p>
+                    <p className="mt-0.5 text-[11px] text-[#62716a]">
+                      {item.preferredCategory ?? "All categories"} ·{" "}
+                      {new Date(item.createdAt).toLocaleDateString()}
+                    </p>
+                  </div>
+                  <span className="shrink-0 font-mono text-xs font-semibold text-[#087a56] tabular-nums">
+                    {item.totalScore} / 180
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       </div>
     </AdminLayout>

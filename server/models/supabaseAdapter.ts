@@ -1,13 +1,21 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import {
+  createDefaultScoreRule,
   getDefaultCareersForProgram,
   type AdminCredentialRecord,
   type AdminRole,
   type Category,
+  type CourseRecord,
   type DegreeType,
+  type FitStatus,
+  type ProgramAuditLogRecord,
   type ProgramRecord,
+  type ProgramScoreRule,
   type ProgramStatus,
   type SaseConfig,
+  type SemesterType,
+  type StudentAssessmentRecord,
+  type StudentRecommendationRecord,
 } from "./storeModel.ts";
 
 interface SupabaseProgramRow {
@@ -45,6 +53,62 @@ interface SupabaseSaseRow {
   guidance_summary: string;
   disclaimer: string;
   updated_at: string;
+}
+
+interface SupabaseCourseRow {
+  id: string;
+  program_id: string;
+  course_code: string;
+  course_title: string;
+  units: number;
+  year_level: number;
+  semester: SemesterType;
+  is_major: boolean;
+}
+
+interface SupabaseScoreRuleRow {
+  program_id: string;
+  min_math: number;
+  min_science: number;
+  min_english: number;
+  min_aptitude: number;
+  min_total_score: number;
+  weight_math: number;
+  weight_science: number;
+  weight_english: number;
+  weight_aptitude: number;
+  updated_at: string;
+}
+
+interface SupabaseAssessmentRow {
+  id: string;
+  student_name: string;
+  preferred_category: Category | null;
+  math_score: number;
+  science_score: number;
+  english_score: number;
+  aptitude_score: number;
+  total_score: number;
+  created_at: string;
+}
+
+interface SupabaseRecommendationRow {
+  id: string;
+  assessment_id: string;
+  program_id: string;
+  weighted_score: number;
+  fit_status: FitStatus;
+  rule_remarks: string;
+  evaluated_at: string;
+}
+
+interface SupabaseAuditLogRow {
+  id: number;
+  program_id: string;
+  action_type: string;
+  old_status: string | null;
+  new_status: string | null;
+  changed_at: string;
 }
 
 let cachedClient: SupabaseClient | null = null;
@@ -104,6 +168,13 @@ function isMissingColumnError(error: { code?: string; message?: string } | null)
   return code === "42703" || code === "PGRST204" || msg.includes("column");
 }
 
+export function isMissingTableError(error: { code?: string; message?: string } | null): boolean {
+  if (!error) return false;
+  const code = error.code ?? "";
+  const msg = (error.message ?? "").toLowerCase();
+  return code === "42P01" || code === "PGRST205" || msg.includes("could not find the table");
+}
+
 function hasExtendedFields(record: ProgramRecord): boolean {
   const req = record.scoreRequirements;
   return (
@@ -116,7 +187,98 @@ function hasExtendedFields(record: ProgramRecord): boolean {
   );
 }
 
-function mapProgramRow(row: SupabaseProgramRow): ProgramRecord {
+function mapCourseRow(row: SupabaseCourseRow): CourseRecord {
+  return {
+    id: row.id,
+    programId: row.program_id,
+    courseCode: row.course_code,
+    courseTitle: row.course_title,
+    units: Number(row.units),
+    yearLevel: Number(row.year_level),
+    semester: row.semester,
+    isMajor: Boolean(row.is_major),
+  };
+}
+
+function mapScoreRuleRow(row: SupabaseScoreRuleRow): ProgramScoreRule {
+  const rawMath = Number(row.min_math);
+  const rawScience = Number(row.min_science);
+  const rawEnglish = Number(row.min_english);
+  const rawAptitude = Number(row.min_aptitude);
+  const rawTotal = Number(row.min_total_score);
+  const isLegacyScale =
+    rawTotal > 180 || rawMath > 40 || rawScience > 30 || rawAptitude > 30;
+
+  return {
+    programId: row.program_id,
+    minMath: isLegacyScale ? Math.round(Math.min(100, Math.max(0, rawMath)) * 0.4) : rawMath,
+    minScience: isLegacyScale ? Math.round(Math.min(100, Math.max(0, rawScience)) * 0.3) : rawScience,
+    minEnglish: isLegacyScale ? Math.round(Math.min(100, Math.max(0, rawEnglish)) * 0.8) : rawEnglish,
+    minAptitude: isLegacyScale ? Math.round(Math.min(100, Math.max(0, rawAptitude)) * 0.3) : rawAptitude,
+    minTotalScore: isLegacyScale ? Math.round(Math.min(400, Math.max(0, rawTotal)) * 0.45) : rawTotal,
+    weightMath: Number(row.weight_math),
+    weightScience: Number(row.weight_science),
+    weightEnglish: Number(row.weight_english),
+    weightAptitude: Number(row.weight_aptitude),
+    updatedAt: row.updated_at,
+  };
+}
+
+function mapAssessmentRow(row: SupabaseAssessmentRow): StudentAssessmentRecord {
+  const rawMath = Number(row.math_score);
+  const rawScience = Number(row.science_score);
+  const rawEnglish = Number(row.english_score);
+  const rawAptitude = Number(row.aptitude_score);
+  const isLegacyScale = rawMath > 40 || rawScience > 30 || rawAptitude > 30;
+
+  const mathScore = isLegacyScale ? Number((Math.min(100, Math.max(0, rawMath)) * 0.4).toFixed(2)) : rawMath;
+  const scienceScore = isLegacyScale ? Number((Math.min(100, Math.max(0, rawScience)) * 0.3).toFixed(2)) : rawScience;
+  const englishScore = isLegacyScale ? Number((Math.min(100, Math.max(0, rawEnglish)) * 0.8).toFixed(2)) : rawEnglish;
+  const aptitudeScore = isLegacyScale ? Number((Math.min(100, Math.max(0, rawAptitude)) * 0.3).toFixed(2)) : rawAptitude;
+
+  return {
+    id: row.id,
+    studentName: row.student_name,
+    preferredCategory: row.preferred_category,
+    mathScore,
+    scienceScore,
+    englishScore,
+    aptitudeScore,
+    totalScore: isLegacyScale
+      ? Number((mathScore + scienceScore + englishScore + aptitudeScore).toFixed(2))
+      : Number(row.total_score),
+    createdAt: row.created_at,
+  };
+}
+
+function mapRecommendationRow(row: SupabaseRecommendationRow): StudentRecommendationRecord {
+  return {
+    id: row.id,
+    assessmentId: row.assessment_id,
+    programId: row.program_id,
+    weightedScore: Number(row.weighted_score),
+    fitStatus: row.fit_status,
+    ruleRemarks: row.rule_remarks,
+    evaluatedAt: row.evaluated_at,
+  };
+}
+
+function mapAuditLogRow(row: SupabaseAuditLogRow): ProgramAuditLogRecord {
+  return {
+    id: Number(row.id),
+    programId: row.program_id,
+    actionType: row.action_type,
+    oldStatus: row.old_status,
+    newStatus: row.new_status,
+    changedAt: row.changed_at,
+  };
+}
+
+function mapProgramRow(
+  row: SupabaseProgramRow,
+  coursesByProgram?: Map<string, CourseRecord[]>,
+  rulesByProgram?: Map<string, ProgramScoreRule>,
+): ProgramRecord {
   const possibleCareers =
     "possible_careers" in row
       ? Array.isArray(row.possible_careers)
@@ -140,6 +302,8 @@ function mapProgramRow(row: SupabaseProgramRow): ProgramRecord {
       minScience: toNullableNumber(row.min_science),
     },
     possibleCareers,
+    courses: coursesByProgram?.get(row.id) ?? [],
+    scoreRule: rulesByProgram?.get(row.id) ?? null,
     updatedAt: row.updated_at,
   };
 }
@@ -182,9 +346,9 @@ function translateSupabaseError(
   const rawMessage = error?.message ?? "";
   const msg = rawMessage.toLowerCase();
 
-  if (code === "42P01" || code === "PGRST205" || msg.includes("could not find the table")) {
+  if (isMissingTableError(error)) {
     return new Error(
-      "Supabase tables are not created yet. Run supabase/schema.sql in your Supabase SQL Editor.",
+      "Supabase tables are not created or updated yet. Run supabase/schema.sql in your Supabase SQL Editor.",
     );
   }
   if (code === "42703" || code === "PGRST204" || msg.includes("column")) {
@@ -318,6 +482,43 @@ export const supabaseRepository = {
     return Boolean(data && data.length > 0);
   },
 
+  async listCoursesOptional(programId?: string): Promise<CourseRecord[]> {
+    const client = getSupabaseClient();
+    let query = client
+      .from("unipath_courses")
+      .select("id, program_id, course_code, course_title, units, year_level, semester, is_major")
+      .order("year_level", { ascending: true })
+      .order("semester", { ascending: true })
+      .order("course_code", { ascending: true });
+
+    if (programId) {
+      query = query.eq("program_id", programId);
+    }
+
+    const { data, error } = await query.returns<SupabaseCourseRow[]>();
+    if (error) {
+      if (isMissingTableError(error)) return [];
+      throw translateSupabaseError(error, "Unable to load program courses.");
+    }
+    return (data ?? []).map(mapCourseRow);
+  },
+
+  async listScoreRulesOptional(): Promise<ProgramScoreRule[]> {
+    const client = getSupabaseClient();
+    const { data, error } = await client
+      .from("unipath_program_score_rules")
+      .select(
+        "program_id, min_math, min_science, min_english, min_aptitude, min_total_score, weight_math, weight_science, weight_english, weight_aptitude, updated_at",
+      )
+      .returns<SupabaseScoreRuleRow[]>();
+
+    if (error) {
+      if (isMissingTableError(error)) return [];
+      throw translateSupabaseError(error, "Unable to load program score rules.");
+    }
+    return (data ?? []).map(mapScoreRuleRow);
+  },
+
   async listPrograms(includeArchived: boolean): Promise<ProgramRecord[]> {
     const client = getSupabaseClient();
     const buildQuery = (columns: string) => {
@@ -334,21 +535,40 @@ export const supabaseRepository = {
 
     const fullColumns =
       "id, name, category, degree, description, icon, status, min_sase_score, min_aptitude, min_english, min_math, min_science, possible_careers, updated_at";
-    const { data, error } = await buildQuery(fullColumns);
 
-    if (error && isMissingColumnError(error)) {
+    const [programsResult, coursesList, rulesList] = await Promise.all([
+      buildQuery(fullColumns),
+      this.listCoursesOptional(),
+      this.listScoreRulesOptional(),
+    ]);
+
+    const coursesByProgram = new Map<string, CourseRecord[]>();
+    for (const course of coursesList) {
+      const existing = coursesByProgram.get(course.programId) ?? [];
+      existing.push(course);
+      coursesByProgram.set(course.programId, existing);
+    }
+
+    const rulesByProgram = new Map<string, ProgramScoreRule>();
+    for (const rule of rulesList) {
+      rulesByProgram.set(rule.programId, rule);
+    }
+
+    if (programsResult.error && isMissingColumnError(programsResult.error)) {
       const baseColumns = "id, name, category, degree, description, icon, status, updated_at";
       const fallback = await buildQuery(baseColumns);
       if (fallback.error) {
         throw translateSupabaseError(fallback.error, "Unable to fetch programs.");
       }
-      return (fallback.data ?? []).map(mapProgramRow);
+      return (fallback.data ?? []).map((row) => mapProgramRow(row, coursesByProgram, rulesByProgram));
     }
 
-    if (error) {
-      throw translateSupabaseError(error, "Unable to fetch programs.");
+    if (programsResult.error) {
+      throw translateSupabaseError(programsResult.error, "Unable to fetch programs.");
     }
-    return (data ?? []).map(mapProgramRow);
+    return (programsResult.data ?? []).map((row) =>
+      mapProgramRow(row, coursesByProgram, rulesByProgram),
+    );
   },
 
   async createProgram(record: ProgramRecord): Promise<ProgramRecord> {
@@ -376,6 +596,7 @@ export const supabaseRepository = {
       .select(fullColumns)
       .single<SupabaseProgramRow>();
 
+    let createdRow: SupabaseProgramRow;
     if (error && isMissingColumnError(error) && !hasExtendedFields(record)) {
       const fallback = await client
         .from("unipath_programs")
@@ -394,13 +615,37 @@ export const supabaseRepository = {
       if (fallback.error || !fallback.data) {
         throw translateSupabaseError(fallback.error, "Unable to create program.");
       }
-      return mapProgramRow(fallback.data);
+      createdRow = fallback.data;
+    } else if (error || !data) {
+      throw translateSupabaseError(error, "Unable to create program.");
+    } else {
+      createdRow = data;
     }
 
-    if (error || !data) {
-      throw translateSupabaseError(error, "Unable to create program.");
-    }
-    return mapProgramRow(data);
+    const defaultRule = createDefaultScoreRule(createdRow.id, record.updatedAt);
+    const { error: ruleError } = await client
+      .from("unipath_program_score_rules")
+      .upsert(
+        {
+          program_id: defaultRule.programId,
+          min_math: defaultRule.minMath,
+          min_science: defaultRule.minScience,
+          min_english: defaultRule.minEnglish,
+          min_aptitude: defaultRule.minAptitude,
+          min_total_score: defaultRule.minTotalScore,
+          weight_math: defaultRule.weightMath,
+          weight_science: defaultRule.weightScience,
+          weight_english: defaultRule.weightEnglish,
+          weight_aptitude: defaultRule.weightAptitude,
+          updated_at: defaultRule.updatedAt,
+        },
+        { onConflict: "program_id" },
+      );
+
+    const mapped = mapProgramRow(createdRow);
+    mapped.courses = [];
+    mapped.scoreRule = ruleError && isMissingTableError(ruleError) ? null : defaultRule;
+    return mapped;
   },
 
   async updateProgram(record: ProgramRecord): Promise<ProgramRecord | null> {
@@ -428,6 +673,7 @@ export const supabaseRepository = {
       .select(fullColumns)
       .maybeSingle<SupabaseProgramRow>();
 
+    let updatedRow: SupabaseProgramRow | null = null;
     if (error && isMissingColumnError(error) && !hasExtendedFields(record)) {
       const fallback = await client
         .from("unipath_programs")
@@ -446,13 +692,21 @@ export const supabaseRepository = {
       if (fallback.error) {
         throw translateSupabaseError(fallback.error, "Unable to update program.");
       }
-      return fallback.data ? mapProgramRow(fallback.data) : null;
+      updatedRow = fallback.data ?? null;
+    } else if (error) {
+      throw translateSupabaseError(error, "Unable to update program.");
+    } else {
+      updatedRow = data ?? null;
     }
 
-    if (error) {
-      throw translateSupabaseError(error, "Unable to update program.");
-    }
-    return data ? mapProgramRow(data) : null;
+    if (!updatedRow) return null;
+    const [courses, rules] = await Promise.all([
+      this.listCoursesOptional(updatedRow.id),
+      this.listScoreRulesOptional(),
+    ]);
+    const rulesMap = new Map(rules.map((r) => [r.programId, r]));
+    const coursesMap = new Map([[updatedRow.id, courses]]);
+    return mapProgramRow(updatedRow, coursesMap, rulesMap);
   },
 
   async deleteProgram(id: string): Promise<boolean> {
@@ -467,6 +721,215 @@ export const supabaseRepository = {
       throw translateSupabaseError(error, "Unable to delete program.");
     }
     return Boolean(data && data.length > 0);
+  },
+
+  async createCourse(record: CourseRecord): Promise<CourseRecord> {
+    const client = getSupabaseClient();
+    const { data, error } = await client
+      .from("unipath_courses")
+      .insert({
+        id: record.id,
+        program_id: record.programId,
+        course_code: record.courseCode,
+        course_title: record.courseTitle,
+        units: record.units,
+        year_level: record.yearLevel,
+        semester: record.semester,
+        is_major: record.isMajor,
+      })
+      .select("id, program_id, course_code, course_title, units, year_level, semester, is_major")
+      .single<SupabaseCourseRow>();
+
+    if (error || !data) {
+      if (error?.code === "23505") {
+        throw new Error("A course with that code already exists in this program.");
+      }
+      throw translateSupabaseError(error, "Unable to add course.");
+    }
+    return mapCourseRow(data);
+  },
+
+  async updateCourse(record: CourseRecord): Promise<CourseRecord | null> {
+    const client = getSupabaseClient();
+    const { data, error } = await client
+      .from("unipath_courses")
+      .update({
+        course_code: record.courseCode,
+        course_title: record.courseTitle,
+        units: record.units,
+        year_level: record.yearLevel,
+        semester: record.semester,
+        is_major: record.isMajor,
+      })
+      .eq("id", record.id)
+      .eq("program_id", record.programId)
+      .select("id, program_id, course_code, course_title, units, year_level, semester, is_major")
+      .maybeSingle<SupabaseCourseRow>();
+
+    if (error) {
+      if (error.code === "23505") {
+        throw new Error("A course with that code already exists in this program.");
+      }
+      throw translateSupabaseError(error, "Unable to update course.");
+    }
+    return data ? mapCourseRow(data) : null;
+  },
+
+  async deleteCourse(programId: string, courseId: string): Promise<boolean> {
+    const client = getSupabaseClient();
+    const { data, error } = await client
+      .from("unipath_courses")
+      .delete()
+      .eq("id", courseId)
+      .eq("program_id", programId)
+      .select("id");
+
+    if (error) {
+      throw translateSupabaseError(error, "Unable to remove course.");
+    }
+    return Boolean(data && data.length > 0);
+  },
+
+  async upsertScoreRule(rule: ProgramScoreRule): Promise<ProgramScoreRule> {
+    const client = getSupabaseClient();
+    const { data, error } = await client
+      .from("unipath_program_score_rules")
+      .upsert(
+        {
+          program_id: rule.programId,
+          min_math: rule.minMath,
+          min_science: rule.minScience,
+          min_english: rule.minEnglish,
+          min_aptitude: rule.minAptitude,
+          min_total_score: rule.minTotalScore,
+          weight_math: rule.weightMath,
+          weight_science: rule.weightScience,
+          weight_english: rule.weightEnglish,
+          weight_aptitude: rule.weightAptitude,
+          updated_at: rule.updatedAt,
+        },
+        { onConflict: "program_id" },
+      )
+      .select(
+        "program_id, min_math, min_science, min_english, min_aptitude, min_total_score, weight_math, weight_science, weight_english, weight_aptitude, updated_at",
+      )
+      .single<SupabaseScoreRuleRow>();
+
+    if (error || !data) {
+      throw translateSupabaseError(error, "Unable to update program score rules.");
+    }
+    return mapScoreRuleRow(data);
+  },
+
+  async hasLegacy400PointRules(): Promise<boolean> {
+    const client = getSupabaseClient();
+    const { count, error } = await client
+      .from("unipath_program_score_rules")
+      .select("program_id", { count: "exact", head: true })
+      .or("min_total_score.gt.180,min_math.gt.40,min_science.gt.30,min_aptitude.gt.30");
+
+    if (error) {
+      return false;
+    }
+    return (count ?? 0) > 0;
+  },
+
+  async createAssessmentAndEvaluate(input: {
+    studentName: string;
+    preferredCategory: Category | null;
+    mathScore: number;
+    scienceScore: number;
+    englishScore: number;
+    aptitudeScore: number;
+  }): Promise<{
+    persisted: boolean;
+    assessment: StudentAssessmentRecord;
+    recommendations: StudentRecommendationRecord[];
+    usedLegacyDbTrigger?: boolean;
+  } | null> {
+    const client = getSupabaseClient();
+    const usedLegacyDbTrigger = await this.hasLegacy400PointRules();
+    const { data: inserted, error: insertError } = await client
+      .from("unipath_student_assessments")
+      .insert({
+        student_name: input.studentName,
+        preferred_category: input.preferredCategory,
+        math_score: input.mathScore,
+        science_score: input.scienceScore,
+        english_score: input.englishScore,
+        aptitude_score: input.aptitudeScore,
+      })
+      .select(
+        "id, student_name, preferred_category, math_score, science_score, english_score, aptitude_score, total_score, created_at",
+      )
+      .single<SupabaseAssessmentRow>();
+
+    if (insertError) {
+      if (isMissingTableError(insertError)) {
+        return null;
+      }
+      throw translateSupabaseError(insertError, "Unable to evaluate student assessment.");
+    }
+
+    if (usedLegacyDbTrigger) {
+      return {
+        persisted: true,
+        assessment: mapAssessmentRow(inserted),
+        recommendations: [],
+        usedLegacyDbTrigger: true,
+      };
+    }
+
+    const { data: recs, error: recError } = await client
+      .from("unipath_student_recommendations")
+      .select("id, assessment_id, program_id, weighted_score, fit_status, rule_remarks, evaluated_at")
+      .eq("assessment_id", inserted.id)
+      .order("weighted_score", { ascending: false })
+      .returns<SupabaseRecommendationRow[]>();
+
+    if (recError) {
+      throw translateSupabaseError(recError, "Unable to read evaluation results.");
+    }
+
+    return {
+      persisted: true,
+      assessment: mapAssessmentRow(inserted),
+      recommendations: (recs ?? []).map(mapRecommendationRow),
+    };
+  },
+
+  async listAuditLogs(limit = 50): Promise<ProgramAuditLogRecord[]> {
+    const client = getSupabaseClient();
+    const { data, error } = await client
+      .from("unipath_program_audit_log")
+      .select("id, program_id, action_type, old_status, new_status, changed_at")
+      .order("changed_at", { ascending: false })
+      .limit(limit)
+      .returns<SupabaseAuditLogRow[]>();
+
+    if (error) {
+      if (isMissingTableError(error)) return [];
+      throw translateSupabaseError(error, "Unable to load program audit log.");
+    }
+    return (data ?? []).map(mapAuditLogRow);
+  },
+
+  async listAssessments(limit = 20): Promise<StudentAssessmentRecord[]> {
+    const client = getSupabaseClient();
+    const { data, error } = await client
+      .from("unipath_student_assessments")
+      .select(
+        "id, student_name, preferred_category, math_score, science_score, english_score, aptitude_score, total_score, created_at",
+      )
+      .order("created_at", { ascending: false })
+      .limit(limit)
+      .returns<SupabaseAssessmentRow[]>();
+
+    if (error) {
+      if (isMissingTableError(error)) return [];
+      throw translateSupabaseError(error, "Unable to load assessment history.");
+    }
+    return (data ?? []).map(mapAssessmentRow);
   },
 
   async getSaseConfig(): Promise<SaseConfig> {
@@ -486,7 +949,7 @@ export const supabaseRepository = {
         minimumNoticeScore: 0,
         guidanceHeadline: "Recommendations offer direction—not a decision.",
         guidanceSummary:
-          "MSUPath uses your preferred academic category to create a shortlist from the catalog. Your score is accepted as part of the experience, and official admission cutoffs should always be confirmed with the university.",
+          "MSUPath uses your preferred academic category and subject scores to evaluate program fit across the catalog. Official admission cutoffs should always be confirmed with the university.",
         disclaimer:
           "Recommendations are informational only and do not indicate or guarantee admission eligibility.",
         updatedAt: new Date().toISOString(),

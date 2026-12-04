@@ -1,5 +1,10 @@
 import fs from "node:fs/promises";
 import path from "node:path";
+import {
+  createSeedCourses,
+  createSeedPrograms,
+  createSeedScoreRules,
+} from "./seedCatalogData.ts";
 
 export type Category =
   | "Technology"
@@ -12,6 +17,12 @@ export type Category =
 export type DegreeType = "Bachelor of Science" | "Bachelor of Arts";
 export type ProgramStatus = "verified" | "pending_verification" | "archived";
 export type AdminRole = "super_admin" | "admin";
+export type SemesterType = "1st Semester" | "2nd Semester" | "Summer";
+export type FitStatus =
+  | "Highly Recommended"
+  | "Qualified"
+  | "Conditional"
+  | "Not Qualified";
 
 export interface ScoreRequirements {
   minSaseScore: number | null;
@@ -19,6 +30,31 @@ export interface ScoreRequirements {
   minEnglish: number | null;
   minMath: number | null;
   minScience: number | null;
+}
+
+export interface CourseRecord {
+  id: string;
+  programId: string;
+  courseCode: string;
+  courseTitle: string;
+  units: number;
+  yearLevel: number;
+  semester: SemesterType;
+  isMajor: boolean;
+}
+
+export interface ProgramScoreRule {
+  programId: string;
+  minMath: number;
+  minScience: number;
+  minEnglish: number;
+  minAptitude: number;
+  minTotalScore: number;
+  weightMath: number;
+  weightScience: number;
+  weightEnglish: number;
+  weightAptitude: number;
+  updatedAt: string;
 }
 
 export interface ProgramRecord {
@@ -31,7 +67,40 @@ export interface ProgramRecord {
   status: ProgramStatus;
   scoreRequirements: ScoreRequirements;
   possibleCareers: string[];
+  courses?: CourseRecord[];
+  scoreRule?: ProgramScoreRule | null;
   updatedAt: string;
+}
+
+export interface StudentAssessmentRecord {
+  id: string;
+  studentName: string;
+  preferredCategory: Category | null;
+  mathScore: number;
+  scienceScore: number;
+  englishScore: number;
+  aptitudeScore: number;
+  totalScore: number;
+  createdAt: string;
+}
+
+export interface StudentRecommendationRecord {
+  id: string;
+  assessmentId: string;
+  programId: string;
+  weightedScore: number;
+  fitStatus: FitStatus;
+  ruleRemarks: string;
+  evaluatedAt: string;
+}
+
+export interface ProgramAuditLogRecord {
+  id: number;
+  programId: string;
+  actionType: string;
+  oldStatus: string | null;
+  newStatus: string | null;
+  changedAt: string;
 }
 
 export const EMPTY_SCORE_REQUIREMENTS: ScoreRequirements = {
@@ -114,9 +183,15 @@ export interface AdminCredentialRecord {
 }
 
 export interface StoreSchema {
+  seedVersion?: number;
   admin?: Omit<AdminCredentialRecord, "id" | "fullName" | "role"> | null;
   admins: AdminCredentialRecord[];
   programs: ProgramRecord[];
+  courses: CourseRecord[];
+  scoreRules: ProgramScoreRule[];
+  assessments: StudentAssessmentRecord[];
+  recommendations: StudentRecommendationRecord[];
+  auditLogs: ProgramAuditLogRecord[];
   saseConfig: SaseConfig;
 }
 
@@ -138,103 +213,39 @@ export function getDefaultIconForCategory(category: Category): string {
   return CATEGORY_ICONS[category];
 }
 
+export function createDefaultScoreRule(programId: string, now: string): ProgramScoreRule {
+  return {
+    programId,
+    minMath: 20,
+    minScience: 15,
+    minEnglish: 40,
+    minAptitude: 15,
+    minTotalScore: 90,
+    weightMath: 0.25,
+    weightScience: 0.25,
+    weightEnglish: 0.25,
+    weightAptitude: 0.25,
+    updatedAt: now,
+  };
+}
+
 function createInitialStore(): StoreSchema {
   const now = new Date().toISOString();
   return {
+    seedVersion: 3,
     admins: [],
-    programs: [
-      {
-        id: "prog-bsn",
-        name: "Bachelor of Science in Nursing",
-        category: "Science",
-        degree: "Bachelor of Science",
-        description: "Explore compassionate care, health, and the foundations of clinical practice.",
-        icon: "/assets/aistudio/ec234_c070364f.svg",
-        status: "pending_verification",
-        scoreRequirements: {
-          minSaseScore: 100,
-          minAptitude: null,
-          minEnglish: null,
-          minMath: null,
-          minScience: 20,
-        },
-        possibleCareers: SEEDED_CAREERS_BY_ID["prog-bsn"],
-        updatedAt: now,
-      },
-      {
-        id: "prog-bsa",
-        name: "Bachelor of Science in Agriculture",
-        category: "Agriculture",
-        degree: "Bachelor of Science",
-        description:
-          "Explore food systems, sustainable production, and responsible resource management.",
-        icon: "/assets/aistudio/96ac9_92bece77.svg",
-        status: "pending_verification",
-        scoreRequirements: { ...EMPTY_SCORE_REQUIREMENTS },
-        possibleCareers: SEEDED_CAREERS_BY_ID["prog-bsa"],
-        updatedAt: now,
-      },
-      {
-        id: "prog-bsce",
-        name: "Bachelor of Science in Civil Engineering",
-        category: "Engineering",
-        degree: "Bachelor of Science",
-        description: "Explore the design of resilient structures, infrastructure, and communities.",
-        icon: "/assets/aistudio/91ff5_0f987cec.svg",
-        status: "pending_verification",
-        scoreRequirements: {
-          minSaseScore: 100,
-          minAptitude: null,
-          minEnglish: null,
-          minMath: 15,
-          minScience: null,
-        },
-        possibleCareers: SEEDED_CAREERS_BY_ID["prog-bsce"],
-        updatedAt: now,
-      },
-      {
-        id: "prog-bsbio",
-        name: "Bachelor of Science in Biology",
-        category: "Science",
-        degree: "Bachelor of Science",
-        description: "Understand living systems through scientific inquiry and discovery.",
-        icon: "/assets/aistudio/995ac_2640a2ee.svg",
-        status: "pending_verification",
-        scoreRequirements: { ...EMPTY_SCORE_REQUIREMENTS },
-        possibleCareers: SEEDED_CAREERS_BY_ID["prog-bsbio"],
-        updatedAt: now,
-      },
-      {
-        id: "prog-bsmath",
-        name: "Bachelor of Science in Mathematics",
-        category: "Science",
-        degree: "Bachelor of Science",
-        description: "Develop analytical thinking through mathematical ideas and problem-solving.",
-        icon: "/assets/aistudio/948b2_609ae951.svg",
-        status: "pending_verification",
-        scoreRequirements: { ...EMPTY_SCORE_REQUIREMENTS },
-        possibleCareers: SEEDED_CAREERS_BY_ID["prog-bsmath"],
-        updatedAt: now,
-      },
-      {
-        id: "prog-bapolsci",
-        name: "Bachelor of Arts in Political Science",
-        category: "Education",
-        degree: "Bachelor of Arts",
-        description: "Examine governance, public policy, and the institutions that shape society.",
-        icon: "/assets/aistudio/7feae_d250beaf.svg",
-        status: "pending_verification",
-        scoreRequirements: { ...EMPTY_SCORE_REQUIREMENTS },
-        possibleCareers: SEEDED_CAREERS_BY_ID["prog-bapolsci"],
-        updatedAt: now,
-      },
-    ],
+    programs: createSeedPrograms(now),
+    courses: createSeedCourses(),
+    scoreRules: createSeedScoreRules(now),
+    assessments: [],
+    recommendations: [],
+    auditLogs: [],
     saseConfig: {
       enabled: true,
       minimumNoticeScore: 0,
       guidanceHeadline: "Recommendations offer direction—not a decision.",
       guidanceSummary:
-        "MSUPath uses your preferred academic category to create a shortlist from the catalog. Your score is accepted as part of the experience, and official admission cutoffs should always be confirmed with the university.",
+        "MSUPath uses your preferred academic category and subject scores to evaluate program fit across the catalog. Official admission cutoffs should always be confirmed with the university.",
       disclaimer:
         "Recommendations are informational only and do not indicate or guarantee admission eligibility.",
       updatedAt: now,
@@ -245,6 +256,7 @@ function createInitialStore(): StoreSchema {
 let writeQueue: Promise<void> = Promise.resolve();
 
 function normalizeStore(parsed: StoreSchema): StoreSchema {
+  const now = new Date().toISOString();
   if (!Array.isArray(parsed.admins)) {
     parsed.admins = [];
   }
@@ -260,6 +272,7 @@ function normalizeStore(parsed: StoreSchema): StoreSchema {
     });
     delete parsed.admin;
   }
+
   if (Array.isArray(parsed.programs)) {
     parsed.programs = parsed.programs.map((program) => ({
       ...program,
@@ -277,6 +290,97 @@ function normalizeStore(parsed: StoreSchema): StoreSchema {
   } else {
     parsed.programs = [];
   }
+
+  if (!Array.isArray(parsed.courses)) {
+    parsed.courses = [];
+  }
+  if (!Array.isArray(parsed.scoreRules)) {
+    parsed.scoreRules = [];
+  }
+  if (!Array.isArray(parsed.assessments)) {
+    parsed.assessments = [];
+  }
+  if (!Array.isArray(parsed.recommendations)) {
+    parsed.recommendations = [];
+  }
+  if (!Array.isArray(parsed.auditLogs)) {
+    parsed.auditLogs = [];
+  }
+
+  // One-time non-destructive merge of the 46 MSU programs, score rules, and starter courses.
+  // Existing programs retain their status, cutoffs, descriptions, and careers untouched.
+  if ((parsed.seedVersion ?? 1) < 2) {
+    const existingProgramIds = new Set(parsed.programs.map((item) => item.id));
+    for (const seedProgram of createSeedPrograms(now)) {
+      if (!existingProgramIds.has(seedProgram.id)) {
+        parsed.programs.push(seedProgram);
+        existingProgramIds.add(seedProgram.id);
+      }
+    }
+
+    const existingRuleIds = new Set(parsed.scoreRules.map((item) => item.programId));
+    for (const seedRule of createSeedScoreRules(now)) {
+      if (!existingRuleIds.has(seedRule.programId)) {
+        parsed.scoreRules.push(seedRule);
+        existingRuleIds.add(seedRule.programId);
+      }
+    }
+
+    const existingCourseIds = new Set(parsed.courses.map((item) => item.id));
+    for (const seedCourse of createSeedCourses()) {
+      if (!existingCourseIds.has(seedCourse.id) && existingProgramIds.has(seedCourse.programId)) {
+        parsed.courses.push(seedCourse);
+        existingCourseIds.add(seedCourse.id);
+      }
+    }
+
+    parsed.seedVersion = 2;
+  }
+
+  // Non-destructive v3 migration: rescale legacy 400-point score rules to official 180-item SASE bounds
+  if ((parsed.seedVersion ?? 1) < 3) {
+    const seedRulesByProgram = new Map(createSeedScoreRules(now).map((r) => [r.programId, r]));
+    parsed.scoreRules = parsed.scoreRules.map((rule) => {
+      const isLegacyScale =
+        rule.minTotalScore > 180 ||
+        rule.minMath > 40 ||
+        rule.minScience > 30 ||
+        rule.minAptitude > 30;
+      if (!isLegacyScale) return rule;
+      const seeded = seedRulesByProgram.get(rule.programId);
+      if (seeded) return seeded;
+      return {
+        ...rule,
+        minMath: Math.round(Math.min(100, Math.max(0, rule.minMath)) * 0.4),
+        minScience: Math.round(Math.min(100, Math.max(0, rule.minScience)) * 0.3),
+        minEnglish: Math.round(Math.min(100, Math.max(0, rule.minEnglish)) * 0.8),
+        minAptitude: Math.round(Math.min(100, Math.max(0, rule.minAptitude)) * 0.3),
+        minTotalScore: Math.round(Math.min(400, Math.max(0, rule.minTotalScore)) * 0.45),
+        updatedAt: now,
+      };
+    });
+
+    parsed.assessments = parsed.assessments.map((item) => {
+      if (item.mathScore <= 40 && item.scienceScore <= 30 && item.aptitudeScore <= 30) {
+        return item;
+      }
+      const mathScore = Number((Math.min(100, Math.max(0, item.mathScore)) * 0.4).toFixed(2));
+      const scienceScore = Number((Math.min(100, Math.max(0, item.scienceScore)) * 0.3).toFixed(2));
+      const englishScore = Number((Math.min(100, Math.max(0, item.englishScore)) * 0.8).toFixed(2));
+      const aptitudeScore = Number((Math.min(100, Math.max(0, item.aptitudeScore)) * 0.3).toFixed(2));
+      return {
+        ...item,
+        mathScore,
+        scienceScore,
+        englishScore,
+        aptitudeScore,
+        totalScore: Number((mathScore + scienceScore + englishScore + aptitudeScore).toFixed(2)),
+      };
+    });
+
+    parsed.seedVersion = 3;
+  }
+
   return parsed;
 }
 
@@ -284,7 +388,13 @@ export async function readStore(): Promise<StoreSchema> {
   await writeQueue;
   try {
     const raw = await fs.readFile(STORE_PATH, "utf8");
-    return normalizeStore(JSON.parse(raw) as StoreSchema);
+    const parsed = JSON.parse(raw) as StoreSchema;
+    const needsUpgrade = (parsed.seedVersion ?? 1) < 3;
+    const normalized = normalizeStore(parsed);
+    if (needsUpgrade) {
+      await writeStore(normalized);
+    }
+    return normalized;
   } catch {
     const initial = createInitialStore();
     await writeStore(initial);

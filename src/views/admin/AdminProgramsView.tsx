@@ -14,6 +14,7 @@ import { StatusText } from "../components/StatusText";
 
 export function AdminProgramsView() {
   const {
+    programs,
     filteredPrograms,
     isLoading,
     isSaving,
@@ -28,20 +29,28 @@ export function AdminProgramsView() {
     createProgram,
     updateProgram,
     deleteProgram,
+    addCourse,
+    editCourse,
+    removeCourse,
+    saveScoreRule,
   } = useProgramsController();
 
   const [formModalOpen, setFormModalOpen] = useState(false);
-  const [editingProgram, setEditingProgram] = useState<ProgramRecord | null>(null);
+  const [editingProgramId, setEditingProgramId] = useState<string | null>(null);
   const [deletingProgram, setDeletingProgram] = useState<ProgramRecord | null>(null);
   const [actionError, setActionError] = useState("");
 
+  const editingProgram = editingProgramId
+    ? programs.find((p) => p.id === editingProgramId) ?? null
+    : null;
+
   const openCreateModal = () => {
-    setEditingProgram(null);
+    setEditingProgramId(null);
     setFormModalOpen(true);
   };
 
   const openEditModal = (program: ProgramRecord) => {
-    setEditingProgram(program);
+    setEditingProgramId(program.id);
     setFormModalOpen(true);
   };
 
@@ -203,7 +212,7 @@ export function AdminProgramsView() {
               <thead>
                 <tr className="border-b border-[#d8e4da] bg-[#f8faf7] text-[11px] font-semibold text-[#62716a]">
                   <th className="px-6 py-3.5">Program</th>
-                  <th className="px-4 py-3.5">Academic Path & Degree</th>
+                  <th className="px-4 py-3.5">Academic Path & Courses</th>
                   <th className="px-4 py-3.5">Score Cutoffs</th>
                   <th className="px-4 py-3.5">Status</th>
                   <th className="px-4 py-3.5 text-right">Updated</th>
@@ -211,66 +220,78 @@ export function AdminProgramsView() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#d8e4da]">
-                {filteredPrograms.map((program) => (
-                  <tr key={program.id} className="hover:bg-[#f8faf7]">
-                    <td className="max-w-sm px-6 py-3.5">
-                      <div>
-                        <p className="font-semibold text-[#064e3b]">{program.name}</p>
-                        <p className="mt-0.5 line-clamp-1 text-[11px] text-[#62716a]">
-                          {program.description}
-                        </p>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3.5 text-[#34423b] whitespace-nowrap">
-                      <span>{program.category}</span>
-                      <span className="mx-1.5 text-[#62716a]" aria-hidden="true">
-                        ·
-                      </span>
-                      <span className="text-[#62716a]">{program.degree}</span>
-                    </td>
-                    <td className="px-4 py-3.5 font-mono text-[11px] tabular-nums whitespace-nowrap">
-                      {(() => {
-                        const cutoffs = formatScoreRequirementsSummary(program.scoreRequirements);
-                        return cutoffs.length > 0 ? (
+                {filteredPrograms.map((program) => {
+                  const courseCount = program.courses?.length ?? 0;
+                  const cutoffs = formatScoreRequirementsSummary(program.scoreRequirements);
+                  const rule = program.scoreRule;
+                  return (
+                    <tr key={program.id} className="hover:bg-[#f8faf7]">
+                      <td className="max-w-sm px-6 py-3.5">
+                        <div>
+                          <p className="font-semibold text-[#064e3b]">{program.name}</p>
+                          <p className="mt-0.5 line-clamp-1 text-[11px] text-[#62716a]">
+                            {program.description}
+                          </p>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3.5 text-[#34423b] whitespace-nowrap">
+                        <span>{program.category}</span>
+                        <span className="mx-1.5 text-[#62716a]" aria-hidden="true">
+                          ·
+                        </span>
+                        <span className="text-[#62716a]">{program.degree}</span>
+                        <span className="mx-1.5 text-[#62716a]" aria-hidden="true">
+                          ·
+                        </span>
+                        <span className="font-mono text-[11px] text-[#064e3b] tabular-nums">
+                          {courseCount} {courseCount === 1 ? "course" : "courses"}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3.5 font-mono text-[11px] tabular-nums whitespace-nowrap">
+                        {cutoffs.length > 0 ? (
                           <span className="text-[#064e3b]">{cutoffs.join(" · ")}</span>
+                        ) : rule ? (
+                          <span className="text-[#064e3b]">
+                            SASE {rule.minTotalScore}/180 · M {rule.minMath}/40 · S {rule.minScience}/30
+                          </span>
                         ) : (
                           <span className="text-[#62716a]">None set</span>
-                        );
-                      })()}
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <StatusText status={program.status} />
-                    </td>
-                    <td className="px-4 py-3.5 text-right font-mono text-[11px] text-[#62716a] tabular-nums whitespace-nowrap">
-                      {new Date(program.updatedAt).toLocaleDateString()}
-                    </td>
-                    <td className="px-6 py-3.5 text-right whitespace-nowrap">
-                      <div className="inline-flex items-center justify-end gap-2">
-                        <button
-                          type="button"
-                          onClick={() => openEditModal(program)}
-                          aria-label={`Edit ${program.name}`}
-                          className="inline-flex min-h-8 items-center gap-1 rounded border border-[#d8e4da] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#064e3b] transition-colors hover:bg-[#e8f1ea]"
-                        >
-                          <Pencil className="h-3 w-3" aria-hidden="true" />
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setActionError("");
-                            setDeletingProgram(program);
-                          }}
-                          aria-label={`Delete ${program.name}`}
-                          className="inline-flex min-h-8 items-center gap-1 rounded border border-[#e3c6ce] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#800020] transition-colors hover:bg-[#f4e9ed]"
-                        >
-                          <Trash2 className="h-3 w-3" aria-hidden="true" />
-                          Delete
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                        )}
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <StatusText status={program.status} />
+                      </td>
+                      <td className="px-4 py-3.5 text-right font-mono text-[11px] text-[#62716a] tabular-nums whitespace-nowrap">
+                        {new Date(program.updatedAt).toLocaleDateString()}
+                      </td>
+                      <td className="px-6 py-3.5 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(program)}
+                            aria-label={`Edit ${program.name}`}
+                            className="inline-flex min-h-8 items-center gap-1 rounded border border-[#d8e4da] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#064e3b] transition-colors hover:bg-[#e8f1ea]"
+                          >
+                            <Pencil className="h-3 w-3" aria-hidden="true" />
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setActionError("");
+                              setDeletingProgram(program);
+                            }}
+                            aria-label={`Delete ${program.name}`}
+                            className="inline-flex min-h-8 items-center gap-1 rounded border border-[#e3c6ce] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#800020] transition-colors hover:bg-[#f4e9ed]"
+                          >
+                            <Trash2 className="h-3 w-3" aria-hidden="true" />
+                            Delete
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -285,6 +306,10 @@ export function AdminProgramsView() {
         onSubmit={(values) =>
           editingProgram ? updateProgram(editingProgram.id, values) : createProgram(values)
         }
+        onSaveScoreRule={saveScoreRule}
+        onAddCourse={addCourse}
+        onEditCourse={editCourse}
+        onRemoveCourse={removeCourse}
       />
 
       <ConfirmModal

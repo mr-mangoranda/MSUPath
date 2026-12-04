@@ -1,8 +1,9 @@
-import { AlertCircle, CheckCircle2 } from "lucide-react";
+import { AlertCircle, CheckCircle2, Info } from "lucide-react";
 import { useEffect, useState } from "react";
 import { usePublicCatalogController } from "../../controllers/usePublicCatalogController";
 import {
   CATEGORIES,
+  SASE_SUBTEST_MAX,
   UNIPATH_ASSETS,
   formatScoreRequirementsSummary,
 } from "../../models/catalogModel";
@@ -77,6 +78,33 @@ export function StudentExplorerView() {
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState("top");
+  const [showAllConditional, setShowAllConditional] = useState(false);
+  const [aptitudeDraft, setAptitudeDraft] = useState("");
+  const [englishDraft, setEnglishDraft] = useState("");
+  const [mathDraft, setMathDraft] = useState("");
+  const [scienceDraft, setScienceDraft] = useState("");
+
+  const parseLiveSubtest = (raw: string, max: number): number | null => {
+    const trimmed = raw.trim();
+    if (!trimmed) return null;
+    const val = Number(trimmed);
+    if (!Number.isFinite(val) || val < 0 || val > max) return null;
+    return val;
+  };
+
+  const liveAptitude = parseLiveSubtest(aptitudeDraft, SASE_SUBTEST_MAX.aptitude);
+  const liveEnglish = parseLiveSubtest(englishDraft, SASE_SUBTEST_MAX.english);
+  const liveMath = parseLiveSubtest(mathDraft, SASE_SUBTEST_MAX.math);
+  const liveScience = parseLiveSubtest(scienceDraft, SASE_SUBTEST_MAX.science);
+  const hasAnyLiveScore =
+    liveAptitude !== null ||
+    liveEnglish !== null ||
+    liveMath !== null ||
+    liveScience !== null;
+  const liveTotalSase = Number(
+    ((liveAptitude ?? 0) + (liveEnglish ?? 0) + (liveMath ?? 0) + (liveScience ?? 0)).toFixed(2),
+  );
+  const livePercent = ((liveTotalSase / SASE_SUBTEST_MAX.total) * 100).toFixed(1);
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -117,6 +145,19 @@ export function StudentExplorerView() {
   };
 
   const saseEnabled = saseConfig?.enabled ?? true;
+
+  const scopedEngineMatches = recommendations
+    ? recommendations.preference === "All"
+      ? recommendations.engineMatches
+      : recommendations.engineMatches.filter((m) => m.matchesPreference)
+    : [];
+
+  const highlyRecommended = scopedEngineMatches.filter(
+    (m) => m.fitStatus === "Highly Recommended",
+  );
+  const qualifiedMatches = scopedEngineMatches.filter((m) => m.fitStatus === "Qualified");
+  const conditionalMatches = scopedEngineMatches.filter((m) => m.fitStatus === "Conditional");
+  const notQualifiedMatches = scopedEngineMatches.filter((m) => m.fitStatus === "Not Qualified");
 
   return (
     <div id="top">
@@ -319,21 +360,29 @@ export function StudentExplorerView() {
             </div>
             {visiblePrograms.length ? (
               <div className="program-grid">
-                {visiblePrograms.map((program) => (
-                  <button
-                    className="program-card"
-                    key={program.id}
-                    onClick={() => setSelectedProgram(program)}
-                  >
-                    <p className="program-category">{program.category}</p>
-                    <h3>{program.name}</h3>
-                    <p>{program.description}</p>
-                    <small>{program.degree}</small>
-                    <strong>
-                      View Program Details <img src={UNIPATH_ASSETS.arrowRight} alt="" />
-                    </strong>
-                  </button>
-                ))}
+                {visiblePrograms.map((program) => {
+                  const courseCount = program.courses?.length ?? 0;
+                  return (
+                    <button
+                      className="program-card"
+                      key={program.id}
+                      onClick={() => setSelectedProgram(program)}
+                    >
+                      <p className="program-category">{program.category}</p>
+                      <h3>{program.name}</h3>
+                      <p>{program.description}</p>
+                      <small>
+                        {program.degree}
+                        {courseCount > 0
+                          ? ` · ${courseCount} ${courseCount === 1 ? "course" : "courses"}`
+                          : ""}
+                      </small>
+                      <strong>
+                        View Program Details <img src={UNIPATH_ASSETS.arrowRight} alt="" />
+                      </strong>
+                    </button>
+                  );
+                })}
               </div>
             ) : (
               <div className="empty-state">
@@ -355,27 +404,36 @@ export function StudentExplorerView() {
                 <SectionHeading
                   eyebrow="03 / A LITTLE GUIDANCE, A BIG NEXT STEP"
                   title="Find Programs That Match Your Potential"
-                  copy="Use your interests and SASE result to explore illustrative program recommendations."
+                  copy="Use your interests and SASE subject scores to evaluate weighted program fit across the catalog."
                 />
                 <div className="benefits">
                   <p>
                     <span>01</span>
-                    <strong>Start with your interests</strong>
-                    <small>Choose the academic direction that feels most relevant.</small>
+                    <strong>Start with your SASE subtest scores</strong>
+                    <small>
+                      Enter Aptitude (30), English (80), Math (40), and Science (30) out of 180.
+                    </small>
                   </p>
                   <p>
                     <span>02</span>
-                    <strong>Get a focused shortlist</strong>
-                    <small>See programs from the available catalog.</small>
+                    <strong>Weighted rule-based shortlist</strong>
+                    <small>See Highly Recommended, Qualified, and Conditional matches.</small>
                   </p>
                   <p>
                     <span>03</span>
                     <strong>Confirm before deciding</strong>
-                    <small>Always verify criteria with official university sources.</small>
+                    <small>Always verify official criteria with university sources.</small>
                   </p>
                 </div>
               </div>
-              <form className="recommendation-form" onSubmit={submitRecommendation} noValidate>
+              <form
+                className="recommendation-form"
+                onSubmit={(event) => {
+                  setShowAllConditional(false);
+                  void submitRecommendation(event);
+                }}
+                noValidate
+              >
                 <div className="form-title">
                   <span>STUDENT GUIDANCE TOOL</span>
                   <h3>Start with your SASE result</h3>
@@ -384,72 +442,82 @@ export function StudentExplorerView() {
                   Student name <small>Optional</small>
                   <input name="name" type="text" placeholder="How should we address you?" />
                 </label>
-                <label>
-                  Overall SASE score
-                  <input
-                    name="score"
-                    type="number"
-                    min="0"
-                    max="1000"
-                    step="any"
-                    inputMode="decimal"
-                    placeholder="Enter overall SASE score (e.g. 105)"
-                    aria-describedby="score-help score-error"
-                  />
-                  <small id="score-help">
-                    Enter your overall SASE score separately alongside your four sub-scores.
-                  </small>
-                </label>
 
                 <div className="score-subgrid">
                   <label>
-                    Aptitude
+                    Aptitude (0–{SASE_SUBTEST_MAX.aptitude})
                     <input
                       name="aptitude"
                       type="number"
                       min="0"
-                      max="1000"
+                      max={SASE_SUBTEST_MAX.aptitude}
                       step="any"
                       inputMode="decimal"
-                      placeholder="Score"
+                      value={aptitudeDraft}
+                      onChange={(event) => setAptitudeDraft(event.target.value)}
+                      placeholder="e.g. 23"
+                      aria-describedby="score-help score-error"
                     />
                   </label>
                   <label>
-                    English
+                    English (0–{SASE_SUBTEST_MAX.english})
                     <input
                       name="english"
                       type="number"
                       min="0"
-                      max="1000"
+                      max={SASE_SUBTEST_MAX.english}
                       step="any"
                       inputMode="decimal"
-                      placeholder="Score"
+                      value={englishDraft}
+                      onChange={(event) => setEnglishDraft(event.target.value)}
+                      placeholder="e.g. 60"
+                      aria-describedby="score-help score-error"
                     />
                   </label>
                   <label>
-                    Math
+                    Math (0–{SASE_SUBTEST_MAX.math})
                     <input
                       name="math"
                       type="number"
                       min="0"
-                      max="1000"
+                      max={SASE_SUBTEST_MAX.math}
                       step="any"
                       inputMode="decimal"
-                      placeholder="Score"
+                      value={mathDraft}
+                      onChange={(event) => setMathDraft(event.target.value)}
+                      placeholder="e.g. 31"
+                      aria-describedby="score-help score-error"
                     />
                   </label>
                   <label>
-                    Science
+                    Science (0–{SASE_SUBTEST_MAX.science})
                     <input
                       name="science"
                       type="number"
                       min="0"
-                      max="1000"
+                      max={SASE_SUBTEST_MAX.science}
                       step="any"
                       inputMode="decimal"
-                      placeholder="Score"
+                      value={scienceDraft}
+                      onChange={(event) => setScienceDraft(event.target.value)}
+                      placeholder="e.g. 22"
+                      aria-describedby="score-help score-error"
                     />
                   </label>
+                </div>
+
+                <div className="sase-total-readout" aria-live="polite">
+                  <span>
+                    Total SASE Score
+                    <small id="score-help">
+                      Auto-calculated from Aptitude (30) + English (80) + Math (40) + Science (30)
+                    </small>
+                  </span>
+                  <strong>
+                    {hasAnyLiveScore
+                      ? `${liveTotalSase} / ${SASE_SUBTEST_MAX.total} (${livePercent}%)`
+                      : `— / ${SASE_SUBTEST_MAX.total}`}
+                  </strong>
                 </div>
 
                 <label>
@@ -486,62 +554,128 @@ export function StudentExplorerView() {
                         : "Eligibility & Shortlist Results"}
                     </strong>
                     <p>
-                      Compared against active MSUPath program thresholds
+                      Total SASE score:{" "}
+                      <span className="tabular-nums font-semibold text-[#064e3b]">
+                        {recommendations.assessment.totalScore} / {SASE_SUBTEST_MAX.total}
+                      </span>{" "}
+                      · Evaluated{" "}
                       {recommendations.preference !== "All"
-                        ? ` in ${recommendations.preference}`
-                        : " across all categories"}
+                        ? `in ${recommendations.preference}`
+                        : "across all categories"}
                       .
                     </p>
 
                     <div className="recommendation-group">
                       <div className="recommendation-group-title recommendation-group-title--pass">
                         <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        <span>Qualified Matches ({recommendations.qualified.length})</span>
+                        <span>Highly Recommended ({highlyRecommended.length})</span>
                       </div>
-                      {recommendations.qualified.length > 0 ? (
-                        recommendations.qualified.map((match) => {
-                          const reqLabels = formatScoreRequirementsSummary(
-                            match.program.scoreRequirements,
-                          );
-                          return (
-                            <button
-                              type="button"
-                              key={match.program.id}
-                              onClick={() => setSelectedProgram(match.program)}
-                            >
-                              <span className="recommendation-item-main">
-                                <span className="recommendation-item-title">
-                                  {match.program.name}
-                                </span>
-                                <span className="recommendation-item-meta">
-                                  {match.program.category} ·{" "}
-                                  {reqLabels.length > 0
-                                    ? `Meets ${reqLabels.join(" · ")}`
-                                    : "No minimum score threshold set"}
-                                </span>
+                      {highlyRecommended.length > 0 ? (
+                        highlyRecommended.slice(0, 6).map((match) => (
+                          <button
+                            type="button"
+                            key={match.program.id}
+                            onClick={() => setSelectedProgram(match.program)}
+                          >
+                            <span className="recommendation-item-main">
+                              <span className="recommendation-item-title">
+                                {match.program.name}
                               </span>
-                              <span aria-hidden="true">→</span>
-                            </button>
-                          );
-                        })
+                              <span className="recommendation-item-meta">
+                                {match.program.category} · {match.ruleRemarks}
+                              </span>
+                            </span>
+                            <span className="recommendation-item-score">
+                              {match.weightedScore.toFixed(1)}% →
+                            </span>
+                          </button>
+                        ))
                       ) : (
                         <p className="recommendation-empty">
-                          {recommendations.nearMatches.length > 0
-                            ? "No programs in this category pass every threshold with your entered scores yet. Review the score gaps below."
-                            : "No programs are currently listed in this category."}
+                          No programs reached Highly Recommended status in this selection.
                         </p>
                       )}
                     </div>
+
+                    {qualifiedMatches.length > 0 && (
+                      <div className="recommendation-group">
+                        <div className="recommendation-group-title recommendation-group-title--pass">
+                          <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span>Qualified ({qualifiedMatches.length})</span>
+                        </div>
+                        {qualifiedMatches.slice(0, 6).map((match) => (
+                          <button
+                            type="button"
+                            key={match.program.id}
+                            onClick={() => setSelectedProgram(match.program)}
+                          >
+                            <span className="recommendation-item-main">
+                              <span className="recommendation-item-title">
+                                {match.program.name}
+                              </span>
+                              <span className="recommendation-item-meta">
+                                {match.program.category} · {match.ruleRemarks}
+                              </span>
+                            </span>
+                            <span className="recommendation-item-score">
+                              {match.weightedScore.toFixed(1)}% →
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    {conditionalMatches.length > 0 && (
+                      <div className="recommendation-group">
+                        <div className="recommendation-group-title recommendation-group-title--warn">
+                          <Info className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span>Conditional / Bridging ({conditionalMatches.length})</span>
+                        </div>
+                        {(showAllConditional
+                          ? conditionalMatches
+                          : conditionalMatches.slice(0, 4)
+                        ).map((match) => (
+                          <button
+                            type="button"
+                            key={match.program.id}
+                            onClick={() => setSelectedProgram(match.program)}
+                          >
+                            <span className="recommendation-item-main">
+                              <span className="recommendation-item-title">
+                                {match.program.name}
+                              </span>
+                              <span className="recommendation-item-meta">
+                                {match.program.category} · {match.ruleRemarks}
+                              </span>
+                            </span>
+                            <span className="recommendation-item-score">
+                              {match.weightedScore.toFixed(1)}% →
+                            </span>
+                          </button>
+                        ))}
+                        {conditionalMatches.length > 4 && (
+                          <button
+                            type="button"
+                            className="recommendation-toggle"
+                            onClick={() => setShowAllConditional((prev) => !prev)}
+                          >
+                            {showAllConditional
+                              ? "Show fewer conditional matches"
+                              : `Show all ${conditionalMatches.length} conditional matches`}
+                          </button>
+                        )}
+                      </div>
+                    )}
 
                     {recommendations.nearMatches.length > 0 && (
                       <div className="recommendation-group">
                         <div className="recommendation-group-title recommendation-group-title--gap">
                           <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                           <span>
-                            Near-Matches · Score Gaps ({recommendations.nearMatches.length})
+                            SASE Cutoff Gaps ({recommendations.nearMatches.length})
                           </span>
                         </div>
-                        {recommendations.nearMatches.slice(0, 5).map((match) => (
+                        {recommendations.nearMatches.slice(0, 4).map((match) => (
                           <button
                             type="button"
                             key={match.program.id}
@@ -565,6 +699,35 @@ export function StudentExplorerView() {
                         ))}
                       </div>
                     )}
+
+                    {notQualifiedMatches.length > 0 &&
+                      highlyRecommended.length === 0 &&
+                      qualifiedMatches.length === 0 &&
+                      conditionalMatches.length === 0 && (
+                        <div className="recommendation-group">
+                          <div className="recommendation-group-title recommendation-group-title--gap">
+                            <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                            <span>Below Subject Cutoffs ({notQualifiedMatches.length})</span>
+                          </div>
+                          {notQualifiedMatches.slice(0, 4).map((match) => (
+                            <button
+                              type="button"
+                              key={match.program.id}
+                              onClick={() => setSelectedProgram(match.program)}
+                            >
+                              <span className="recommendation-item-main">
+                                <span className="recommendation-item-title">
+                                  {match.program.name}
+                                </span>
+                                <span className="recommendation-gap">{match.ruleRemarks}</span>
+                              </span>
+                              <span className="recommendation-item-score">
+                                {match.weightedScore.toFixed(1)}% →
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
                   </div>
                 )}
                 <button type="button" className="text-button" onClick={() => setGuideOpen(true)}>
@@ -688,13 +851,16 @@ export function StudentExplorerView() {
             </div>
             {(() => {
               const reqLabels = formatScoreRequirementsSummary(selectedProgram.scoreRequirements);
+              const rule = selectedProgram.scoreRule;
               return (
                 <div className="modal-detail modal-detail--stacked">
                   <span>Score requirements</span>
                   <strong>
                     {reqLabels.length > 0
                       ? reqLabels.join(" · ")
-                      : "No specific score cutoff configured"}
+                      : rule
+                        ? `Total ${rule.minTotalScore}/180 · Math ${rule.minMath}/40 · Science ${rule.minScience}/30 · English ${rule.minEnglish}/80 · Aptitude ${rule.minAptitude}/30`
+                        : "No specific score cutoff configured"}
                   </strong>
                 </div>
               );
@@ -712,6 +878,43 @@ export function StudentExplorerView() {
                     </ul>
                   ) : (
                     <p>Confirm specific career tracks with the offering college.</p>
+                  )}
+                </div>
+              );
+            })()}
+            {(() => {
+              const courses = selectedProgram.courses ?? [];
+              const totalUnits = courses.reduce((sum, c) => sum + c.units, 0);
+              return (
+                <div className="modal-courses">
+                  <div className="modal-courses-header">
+                    <span>Cataloged courses</span>
+                    {courses.length > 0 && (
+                      <small>
+                        {courses.length} {courses.length === 1 ? "course" : "courses"} ·{" "}
+                        {totalUnits} units
+                      </small>
+                    )}
+                  </div>
+                  {courses.length > 0 ? (
+                    <div className="modal-course-list">
+                      {courses.map((course) => (
+                        <div className="modal-course-row" key={course.id}>
+                          <div className="modal-course-main">
+                            <strong>
+                              {course.courseCode} — {course.courseTitle}
+                            </strong>
+                            <small>
+                              Year {course.yearLevel} · {course.semester} ·{" "}
+                              {course.isMajor ? "Major" : "Core"}
+                            </small>
+                          </div>
+                          <span className="modal-course-units">{course.units} u</span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p>Curriculum course entries are pending department upload.</p>
                   )}
                 </div>
               );

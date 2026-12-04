@@ -75,13 +75,14 @@ export function AdminSaseView() {
 
             <FormField
               id="sase-min-score"
-              label="Reference score threshold"
-              helperText="Informational baseline displayed in guidance documentation (0 when cutoffs are unverified)."
+              label="Reference score threshold (0–180)"
+              helperText="Informational baseline out of 180 displayed in guidance documentation (0 when cutoffs are unverified)."
             >
               <input
                 id="sase-min-score"
                 type="number"
                 min="0"
+                max="180"
                 step="any"
                 value={minimumNoticeScore}
                 onChange={(e) => setMinimumNoticeScore(e.target.value)}
