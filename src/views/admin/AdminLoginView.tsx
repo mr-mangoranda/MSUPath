@@ -65,7 +65,7 @@ export function AdminLoginView() {
 
         <div className="relative z-10 my-10 max-w-md lg:my-0">
           <p className="text-[11px] font-semibold tracking-[0.16em] text-[#dce9df] uppercase">
-            UniPath Control Portal
+            MSUPath Control Portal
           </p>
           <h1 className="mt-3 text-3xl font-bold tracking-tight text-balance text-white sm:text-4xl">
             Curate programs and guide students with clarity.
@@ -135,7 +135,7 @@ export function AdminLoginView() {
                     ? "No administrator password is set yet. Create the primary administrator account to unlock the portal."
                     : isPasscodeMode
                       ? "Enter your administrator email and the configured server passcode."
-                      : "Enter your administrator email and password to manage the UniPath catalog."}
+                      : "Enter your administrator email and password to manage the MSUPath catalog."}
                 </p>
               </div>
 

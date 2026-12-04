@@ -284,7 +284,7 @@ export function AdminProgramsView() {
         title="Delete Program"
         message={
           deletingProgram
-            ? `Remove "${deletingProgram.name}" from the UniPath catalog? This action cannot be undone.`
+            ? `Remove "${deletingProgram.name}" from the MSUPath catalog? This action cannot be undone.`
             : ""
         }
         confirmLabel="Delete Program"

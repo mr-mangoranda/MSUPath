@@ -20,11 +20,11 @@ function Brand({ light = false }: { light?: boolean }) {
     <button
       className={`brand ${light ? "brand--light" : ""}`}
       onClick={() => scrollToSection("top")}
-      aria-label="UniPath home"
+      aria-label="MSUPath home"
     >
       <img src={UNIPATH_ASSETS.technology} alt="" />
       <span>
-        <strong>UniPath</strong>
+        <strong>MSUPath</strong>
         <small>YOUR FUTURE · YOUR PATH</small>
       </span>
     </button>
@@ -207,7 +207,7 @@ export function StudentExplorerView() {
           </div>
         </section>
 
-        <section className="journey-strip" aria-label="How UniPath works">
+        <section className="journey-strip" aria-label="How MSUPath works">
           <div className="container journey-grid">
             {[
               ["01", "Choose a field", "Start with what inspires you."],
@@ -460,9 +460,9 @@ export function StudentExplorerView() {
         <section id="about" className="section about-section">
           <div className="container about-grid">
             <SectionHeading
-              eyebrow="04 / ABOUT UNIPATH"
+              eyebrow="04 / ABOUT MSUPATH"
               title="A clearer path to your next chapter."
-              copy="UniPath brings academic directions and program information into one welcoming space, so students can explore with curiosity and move forward with confidence."
+              copy="MSUPath brings academic directions and program information into one welcoming space, so students can explore with curiosity and move forward with confidence."
             />
             <div className="editorial-steps">
               {[
@@ -508,7 +508,7 @@ export function StudentExplorerView() {
               <small>Academic project concept · Not an official admissions portal.</small>
             </div>
             <div>
-              <h3>Explore UniPath</h3>
+              <h3>Explore MSUPath</h3>
               <button onClick={() => scrollToSection("programs")}>Programs</button>
               <button onClick={() => scrollToSection("paths")}>Academic Paths</button>
               <button onClick={() => scrollToSection("recommendations")}>SASE Resources</button>
@@ -531,7 +531,7 @@ export function StudentExplorerView() {
             </div>
           </div>
           <div className="footer-bottom">
-            <span>© {new Date().getFullYear()} UniPath. Educational project concept.</span>
+            <span>© {new Date().getFullYear()} MSUPath. Educational project concept.</span>
             <span>Program information remains subject to verification.</span>
           </div>
         </div>
@@ -609,7 +609,7 @@ export function StudentExplorerView() {
             </h2>
             <p>
               {saseConfig?.guidanceSummary ??
-                "UniPath uses your preferred academic category to create a shortlist from the catalog."}
+                "MSUPath uses your preferred academic category to create a shortlist from the catalog."}
             </p>
             <p className="guide-note">
               Always confirm program availability, requirements, and eligibility with official

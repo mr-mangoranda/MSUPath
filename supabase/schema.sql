@@ -1,4 +1,4 @@
--- UniPath Admin Portal & Catalog Schema for Supabase (PostgreSQL)
+-- MSUPath Admin Portal & Catalog Schema for Supabase (PostgreSQL)
 -- Safe to run on both fresh and existing databases in Supabase SQL Editor.
 
 create table if not exists public.unipath_admins (
@@ -66,7 +66,7 @@ grant all privileges on table public.unipath_sase_config to service_role;
 grant select on table public.unipath_programs, public.unipath_sase_config to anon, authenticated;
 
 -- Enable Row Level Security across all tables.
--- The UniPath Express server accesses these tables using SUPABASE_SERVICE_ROLE_KEY,
+-- The MSUPath Express server accesses these tables using SUPABASE_SERVICE_ROLE_KEY,
 -- while unipath_admins stays completely inaccessible to anonymous/public keys.
 alter table public.unipath_admins enable row level security;
 alter table public.unipath_programs enable row level security;
@@ -86,7 +86,7 @@ create policy "Public read SASE config"
   to anon, authenticated
   using (true);
 
--- Seed initial UniPath catalog & SASE guidance settings
+-- Seed initial MSUPath catalog & SASE guidance settings
 insert into public.unipath_programs (id, name, category, degree, description, icon, status)
 values
   ('prog-bsn', 'Bachelor of Science in Nursing', 'Science', 'Bachelor of Science', 'Explore compassionate care, health, and the foundations of clinical practice.', '/assets/aistudio/ec234_c070364f.svg', 'pending_verification'),
@@ -110,7 +110,7 @@ values (
   true,
   0,
   'Recommendations offer direction—not a decision.',
-  'UniPath uses your preferred academic category to create a shortlist from the catalog. Your score is accepted as part of the experience, and official admission cutoffs should always be confirmed with the university.',
+  'MSUPath uses your preferred academic category to create a shortlist from the catalog. Your score is accepted as part of the experience, and official admission cutoffs should always be confirmed with the university.',
   'Recommendations are informational only and do not indicate or guarantee admission eligibility.'
 )
 on conflict (id) do nothing;

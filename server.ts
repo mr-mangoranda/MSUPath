@@ -24,7 +24,7 @@ async function startServer() {
   }
 
   app.listen(PORT, "0.0.0.0", () => {
-    console.log(`UniPath server running on http://0.0.0.0:${PORT}`);
+    console.log(`MSUPath server running on http://0.0.0.0:${PORT}`);
   });
 }
 

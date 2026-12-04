@@ -366,7 +366,7 @@ export const supabaseRepository = {
         minimumNoticeScore: 0,
         guidanceHeadline: "Recommendations offer direction—not a decision.",
         guidanceSummary:
-          "UniPath uses your preferred academic category to create a shortlist from the catalog. Your score is accepted as part of the experience, and official admission cutoffs should always be confirmed with the university.",
+          "MSUPath uses your preferred academic category to create a shortlist from the catalog. Your score is accepted as part of the experience, and official admission cutoffs should always be confirmed with the university.",
         disclaimer:
           "Recommendations are informational only and do not indicate or guarantee admission eligibility.",
         updatedAt: new Date().toISOString(),

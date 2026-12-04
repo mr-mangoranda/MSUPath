@@ -24,7 +24,7 @@ export function BrandMark({
             light ? "text-white" : "text-[#064e3b]"
           }`}
         >
-          UniPath
+          MSUPath
         </strong>
         {subtitle && (
           <small
@@ -45,7 +45,7 @@ export function BrandMark({
         type="button"
         onClick={onClick}
         className="inline-flex items-center gap-2.5 shrink-0 focus-visible:outline-2 focus-visible:outline-[#d5a62e]"
-        aria-label="UniPath home"
+        aria-label="MSUPath home"
       >
         {content}
       </button>
