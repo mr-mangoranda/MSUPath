@@ -29,7 +29,7 @@ export const UNIPATH_ASSETS = {
   businessHealth: "/assets/aistudio/ec234_c070364f.svg",
   education: "/assets/aistudio/7feae_d250beaf.svg",
   arrowRight: "/assets/aistudio/8f23f_f27028df.svg",
-  campusHero: "/assets/aistudio/e544c_f34f3cb6.png",
+  campusHero: "/images/maingate%20(2).jpg",
 } as const;
 
 export const CATEGORIES: CategoryDefinition[] = [

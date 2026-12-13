@@ -289,14 +289,14 @@ export function StudentExplorerView() {
               <div className="campus-media">
                 <img
                   src={UNIPATH_ASSETS.campusHero}
-                  alt="Aerial landscape view of MSU Main Campus"
+                  alt="MSU Main Campus main gate in Marawi City"
                 />
                 <div className="campus-scrim" aria-hidden="true" />
               </div>
               <figcaption>
                 <img src={UNIPATH_ASSETS.campusEmblem} alt="" />
                 <span>MSU Main Campus · Marawi City</span>
-                <small>Campus view</small>
+                <small>Main gate</small>
               </figcaption>
             </figure>
           </div>

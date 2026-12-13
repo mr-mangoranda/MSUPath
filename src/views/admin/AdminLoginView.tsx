@@ -49,7 +49,7 @@ export function AdminLoginView() {
           className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-18 mix-blend-luminosity"
         />
         <div
-          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#022116]/95 via-[#043927]/72 to-[#4a0817]/75"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#022116]/95 via-[#043927]/72 to-[#06553a]/75"
           aria-hidden="true"
         />
 
