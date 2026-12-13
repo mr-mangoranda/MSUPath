@@ -114,7 +114,7 @@ export async function getAuthMode(): Promise<{ mode: AuthMode; configuredEmail: 
 
   return {
     mode: "login",
-    configuredEmail: admins.length === 1 ? admins[0].email : null,
+    configuredEmail: null,
   };
 }
 

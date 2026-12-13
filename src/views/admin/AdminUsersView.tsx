@@ -61,7 +61,7 @@ export function AdminUsersView() {
           <button
             type="button"
             onClick={openCreateModal}
-            className="inline-flex min-h-10 items-center gap-2 rounded-md bg-[#087a56] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#064e3b] whitespace-nowrap shrink-0"
+            className="inline-flex min-h-10 items-center gap-2 rounded-md border border-[#d5a62e]/30 bg-gradient-to-r from-[#087a56] to-[#043927] px-4 py-2 text-xs font-semibold text-white shadow-[0_8px_18px_rgba(4,57,39,0.16)] transition-all hover:from-[#043927] hover:to-[#6b0f24] whitespace-nowrap shrink-0"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             Add Administrator
@@ -72,17 +72,17 @@ export function AdminUsersView() {
       {(error || actionError) && (
         <div
           role="alert"
-          className="mb-5 rounded-md border border-[#e3c6ce] bg-[#f4e9ed] px-4 py-3 text-xs font-medium text-[#800020]"
+          className="mb-5 rounded-md border border-[#800020]/25 bg-[#f8ecef] px-4 py-3 text-xs font-medium text-[#800020]"
         >
           {actionError || error}
         </div>
       )}
 
       {!isSuperAdmin && (
-        <div className="mb-5 flex items-start gap-3 rounded-lg border border-[#d8e4da] bg-white px-4 py-3.5 text-xs text-[#34423b]">
-          <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[#087a56]" aria-hidden="true" />
+        <div className="editorial-surface mb-5 flex items-start gap-3 rounded-lg px-4 py-3.5 text-xs text-[#2f3b35]">
+          <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[#6b0f24]" aria-hidden="true" />
           <p>
-            You are signed in as a <strong className="font-semibold text-[#064e3b]">Catalog Admin</strong>.
+            You are signed in as a <strong className="font-semibold text-[#043927]">Catalog Admin</strong>.
             You can view the administrator roster, while creating, editing, or removing accounts
             requires a Super Admin account.
           </p>
@@ -90,11 +90,11 @@ export function AdminUsersView() {
       )}
 
       {/* Search & Count Bar */}
-      <div className="rounded-lg border border-[#d8e4da] bg-white p-4">
+      <div className="editorial-surface rounded-lg p-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="relative flex-1 sm:max-w-md">
             <Search
-              className="pointer-events-none absolute top-3 left-3.5 h-4 w-4 text-[#62716a]"
+              className="pointer-events-none absolute top-3 left-3.5 h-4 w-4 text-[#5d6a64]"
               aria-hidden="true"
             />
             <label htmlFor="admin-users-search" className="sr-only">
@@ -106,21 +106,21 @@ export function AdminUsersView() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search administrators by name, email, or role..."
-              className="min-h-10 w-full rounded-md border border-[#d8e4da] bg-white py-2 pr-3.5 pl-10 text-xs text-[#17251f] focus:border-[#087a56] focus:outline-none"
+              className="min-h-10 w-full rounded-md border border-[#dfd8cb] bg-white py-2 pr-3.5 pl-10 text-xs text-[#17201c] focus:border-[#087a56] focus:outline-none"
             />
           </div>
 
-          <div className="flex items-center justify-between gap-4 text-xs text-[#62716a]">
+          <div className="flex items-center justify-between gap-4 text-xs text-[#5d6a64]">
             <p className="tabular-nums">
               Showing{" "}
-              <strong className="font-semibold text-[#064e3b]">{filteredAccounts.length}</strong>{" "}
+              <strong className="font-semibold text-[#043927]">{filteredAccounts.length}</strong>{" "}
               {filteredAccounts.length === 1 ? "administrator" : "administrators"}
             </p>
             {hasQuery && (
               <button
                 type="button"
                 onClick={() => setQuery("")}
-                className="font-semibold text-[#087a56] underline underline-offset-4 hover:text-[#064e3b]"
+                className="font-semibold text-[#6b0f24] underline underline-offset-4 hover:text-[#043927]"
               >
                 Clear search
               </button>
@@ -130,19 +130,19 @@ export function AdminUsersView() {
       </div>
 
       {/* Administrator Roster Table */}
-      <div className="mt-5 overflow-hidden rounded-lg border border-[#d8e4da] bg-white">
+      <div className="editorial-surface mt-5 overflow-hidden rounded-lg">
         {isLoading ? (
           <div className="space-y-3 p-6">
             {[1, 2, 3].map((item) => (
-              <div key={item} className="h-12 rounded bg-[#f2f6f2]" />
+              <div key={item} className="h-12 rounded bg-[#f4efe6]" />
             ))}
           </div>
         ) : filteredAccounts.length === 0 ? (
           <div className="px-6 py-14 text-center">
-            <h2 className="text-base font-semibold text-[#064e3b]">
+            <h2 className="font-editorial text-lg font-bold text-[#043927]">
               {hasQuery ? "No administrators match your search" : "No administrator accounts found"}
             </h2>
-            <p className="mt-1 text-xs text-[#62716a]">
+            <p className="mt-1 text-xs text-[#5d6a64]">
               {hasQuery
                 ? "Try a different name, email address, or role filter."
                 : "Create an administrator account to grant portal access."}
@@ -152,7 +152,7 @@ export function AdminUsersView() {
                 <button
                   type="button"
                   onClick={() => setQuery("")}
-                  className="min-h-10 rounded-md border border-[#d8e4da] px-4 py-2 text-xs font-semibold text-[#064e3b] hover:bg-[#f2f6f2]"
+                  className="min-h-10 rounded-md border border-[#dfd8cb] bg-white px-4 py-2 text-xs font-semibold text-[#043927] hover:bg-[#f4efe6]"
                 >
                   Clear Search
                 </button>
@@ -161,7 +161,7 @@ export function AdminUsersView() {
                   <button
                     type="button"
                     onClick={openCreateModal}
-                    className="min-h-10 rounded-md bg-[#087a56] px-4 py-2 text-xs font-semibold text-white hover:bg-[#064e3b]"
+                    className="min-h-10 rounded-md bg-gradient-to-r from-[#087a56] to-[#043927] px-4 py-2 text-xs font-semibold text-white hover:from-[#043927] hover:to-[#6b0f24]"
                   >
                     Add Administrator
                   </button>
@@ -173,7 +173,7 @@ export function AdminUsersView() {
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-[#d8e4da] bg-[#f8faf7] text-[11px] font-semibold text-[#62716a]">
+                <tr className="border-b border-[#dfd8cb] bg-[#f4efe6]/70 text-[11px] font-semibold tracking-wide text-[#5d6a64] uppercase">
                   <th className="px-6 py-3.5">Full Name</th>
                   <th className="px-4 py-3.5">Email</th>
                   <th className="px-4 py-3.5">Role</th>
@@ -181,27 +181,27 @@ export function AdminUsersView() {
                   {isSuperAdmin && <th className="px-6 py-3.5 text-right">Actions</th>}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#d8e4da]">
+              <tbody className="divide-y divide-[#dfd8cb]">
                 {filteredAccounts.map((account) => {
                   const isSelf =
                     account.email.toLowerCase() === currentAdminEmail.toLowerCase();
                   const isRoleSuper = account.role === "super_admin";
 
                   return (
-                    <tr key={account.id} className="hover:bg-[#f8faf7]">
-                      <td className="px-6 py-3.5 font-semibold text-[#064e3b] whitespace-nowrap">
+                    <tr key={account.id} className="transition-colors hover:bg-[#fbf9f5]">
+                      <td className="px-6 py-3.5 font-semibold text-[#043927] whitespace-nowrap">
                         <span>{account.fullName}</span>
                         {isSelf && (
-                          <span className="ml-2 font-normal text-[#62716a]">(You)</span>
+                          <span className="ml-2 font-normal text-[#5d6a64]">(You)</span>
                         )}
                       </td>
-                      <td className="px-4 py-3.5 text-[#34423b] whitespace-nowrap">
+                      <td className="px-4 py-3.5 text-[#2f3b35] whitespace-nowrap">
                         {account.email}
                       </td>
                       <td className="px-4 py-3.5 whitespace-nowrap">
                         <span
                           className={`inline-flex items-center gap-1.5 font-medium ${
-                            isRoleSuper ? "text-[#064e3b]" : "text-[#34423b]"
+                            isRoleSuper ? "text-[#043927]" : "text-[#2f3b35]"
                           }`}
                         >
                           {isRoleSuper ? (
@@ -211,14 +211,14 @@ export function AdminUsersView() {
                             />
                           ) : (
                             <UserCheck
-                              className="h-3.5 w-3.5 shrink-0 text-[#62716a]"
+                              className="h-3.5 w-3.5 shrink-0 text-[#5d6a64]"
                               aria-hidden="true"
                             />
                           )}
                           {ADMIN_ROLE_LABELS[account.role]}
                         </span>
                       </td>
-                      <td className="px-4 py-3.5 text-right font-mono text-[11px] text-[#62716a] tabular-nums whitespace-nowrap">
+                      <td className="px-4 py-3.5 text-right font-mono text-[11px] text-[#5d6a64] tabular-nums whitespace-nowrap">
                         {new Date(account.createdAt).toLocaleDateString()}
                       </td>
                       {isSuperAdmin && (
@@ -228,7 +228,7 @@ export function AdminUsersView() {
                               type="button"
                               onClick={() => openEditModal(account)}
                               aria-label={`Edit ${account.fullName}`}
-                              className="inline-flex min-h-8 items-center gap-1 rounded border border-[#d8e4da] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#064e3b] transition-colors hover:bg-[#e8f1ea]"
+                              className="inline-flex min-h-8 items-center gap-1 rounded border border-[#dfd8cb] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#043927] transition-colors hover:border-[#087a56] hover:bg-[#e9f0eb]"
                             >
                               <Pencil className="h-3 w-3" aria-hidden="true" />
                               Edit
@@ -246,7 +246,7 @@ export function AdminUsersView() {
                                 setDeletingAccount(account);
                               }}
                               aria-label={`Delete ${account.fullName}`}
-                              className="inline-flex min-h-8 items-center gap-1 rounded border border-[#e3c6ce] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#800020] transition-colors hover:bg-[#f4e9ed] disabled:cursor-not-allowed disabled:opacity-45"
+                              className="inline-flex min-h-8 items-center gap-1 rounded border border-[#800020]/25 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#800020] transition-colors hover:bg-[#f8ecef] disabled:cursor-not-allowed disabled:opacity-45"
                             >
                               <Trash2 className="h-3 w-3" aria-hidden="true" />
                               Delete

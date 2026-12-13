@@ -27,7 +27,7 @@ export function ModalDialog({ open, title, subtitle, onClose, children }: ModalD
 
   return (
     <div
-      className="fixed inset-0 z-50 grid place-items-center bg-[#031f17]/70 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 grid place-items-center bg-[#021811]/75 p-4 backdrop-blur-sm"
       role="presentation"
       onMouseDown={onClose}
     >
@@ -35,19 +35,23 @@ export function ModalDialog({ open, title, subtitle, onClose, children }: ModalD
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-dialog-title"
-        className="relative w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-lg border border-[#d8e4da] bg-white p-6 shadow-2xl sm:p-8"
+        className="relative w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-xl border border-[#d5a62e]/35 bg-gradient-to-b from-white to-[#fcfaf6] p-6 shadow-[0_34px_90px_rgba(2,16,11,0.45)] sm:p-8"
         onMouseDown={(event) => event.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-[#d8e4da] pb-4">
+        <div
+          aria-hidden="true"
+          className="absolute top-0 right-6 left-6 h-[3px] rounded-b bg-gradient-to-r from-[#087a56] via-[#d5a62e] to-[#6b0f24]"
+        />
+        <div className="flex items-start justify-between gap-4 border-b border-[#dfd8cb] pb-4">
           <div>
             {subtitle && (
-              <p className="text-[11px] font-semibold tracking-[0.12em] text-[#087a56] uppercase">
+              <p className="text-[11px] font-semibold tracking-[0.14em] text-[#6b0f24] uppercase">
                 {subtitle}
               </p>
             )}
             <h2
               id="modal-dialog-title"
-              className="mt-1 text-xl font-bold tracking-tight text-[#064e3b]"
+              className="font-editorial mt-1 text-2xl font-bold tracking-tight text-[#043927]"
             >
               {title}
             </h2>
@@ -56,7 +60,7 @@ export function ModalDialog({ open, title, subtitle, onClose, children }: ModalD
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[#d8e4da] text-[#064e3b] transition-colors hover:bg-[#f2f6f2]"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[#dfd8cb] bg-white text-[#043927] transition-colors hover:border-[#087a56] hover:bg-[#f4efe6]"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>

@@ -80,7 +80,7 @@ export function AdminUserFormModal({
             value={values.fullName}
             onChange={(e) => setValues((prev) => ({ ...prev, fullName: e.target.value }))}
             placeholder="e.g. Maria Santos"
-            className="min-h-11 w-full rounded-md border border-[#d8e4da] bg-white px-3.5 py-2.5 text-sm text-[#17251f] focus:border-[#087a56] focus:outline-none"
+            className="min-h-11 w-full rounded-md border border-[#dfd8cb] bg-white px-3.5 py-2.5 text-sm text-[#17201c] focus:border-[#087a56] focus:outline-none"
             required
           />
         </FormField>
@@ -93,7 +93,7 @@ export function AdminUserFormModal({
             value={values.email}
             onChange={(e) => setValues((prev) => ({ ...prev, email: e.target.value }))}
             placeholder="registrar.staff@msumain.edu.ph"
-            className="min-h-11 w-full rounded-md border border-[#d8e4da] bg-white px-3.5 py-2.5 text-sm text-[#17251f] focus:border-[#087a56] focus:outline-none"
+            className="min-h-11 w-full rounded-md border border-[#dfd8cb] bg-white px-3.5 py-2.5 text-sm text-[#17201c] focus:border-[#087a56] focus:outline-none"
             required
           />
         </FormField>
@@ -105,7 +105,7 @@ export function AdminUserFormModal({
             onChange={(e) =>
               setValues((prev) => ({ ...prev, role: e.target.value as AdminRole }))
             }
-            className="min-h-11 w-full rounded-md border border-[#d8e4da] bg-white px-3.5 py-2.5 text-sm text-[#17251f] focus:border-[#087a56] focus:outline-none"
+            className="min-h-11 w-full rounded-md border border-[#dfd8cb] bg-white px-3.5 py-2.5 text-sm text-[#17201c] focus:border-[#087a56] focus:outline-none"
           >
             <option value="admin">Catalog Admin — manage programs and SASE guidance</option>
             <option value="super_admin">
@@ -131,14 +131,14 @@ export function AdminUserFormModal({
               value={values.password}
               onChange={(e) => setValues((prev) => ({ ...prev, password: e.target.value }))}
               placeholder={isEditing ? "Leave blank to keep existing password" : "Create a strong password"}
-              className="min-h-11 w-full rounded-md border border-[#d8e4da] bg-white py-2.5 pr-11 pl-3.5 text-sm text-[#17251f] focus:border-[#087a56] focus:outline-none"
+              className="min-h-11 w-full rounded-md border border-[#dfd8cb] bg-white py-2.5 pr-11 pl-3.5 text-sm text-[#17201c] focus:border-[#087a56] focus:outline-none"
               required={!isEditing}
             />
             <button
               type="button"
               onClick={() => setShowPassword((prev) => !prev)}
               aria-label={showPassword ? "Hide password" : "Show password"}
-              className="absolute inset-y-0 right-1 flex w-9 items-center justify-center text-[#62716a] hover:text-[#064e3b]"
+              className="absolute inset-y-0 right-1 flex w-9 items-center justify-center text-[#5d6a64] hover:text-[#043927]"
             >
               {showPassword ? (
                 <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -152,24 +152,24 @@ export function AdminUserFormModal({
         {error && (
           <p
             role="alert"
-            className="rounded-md border border-[#e3c6ce] bg-[#f4e9ed] px-3.5 py-2.5 text-xs font-medium text-[#800020]"
+            className="rounded-md border border-[#800020]/25 bg-[#f8ecef] px-3.5 py-2.5 text-xs font-medium text-[#800020]"
           >
             {error}
           </p>
         )}
 
-        <div className="mt-2 flex items-center justify-end gap-3 border-t border-[#d8e4da] pt-4">
+        <div className="mt-2 flex items-center justify-end gap-3 border-t border-[#dfd8cb] pt-4">
           <button
             type="button"
             onClick={onClose}
-            className="min-h-10 rounded-md border border-[#d8e4da] px-4 py-2 text-xs font-semibold text-[#17251f] transition-colors hover:bg-[#f2f6f2] whitespace-nowrap"
+            className="min-h-10 rounded-md border border-[#dfd8cb] bg-white px-4 py-2 text-xs font-semibold text-[#17201c] transition-colors hover:bg-[#f4efe6] whitespace-nowrap"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={isSaving}
-            className="min-h-10 rounded-md bg-[#087a56] px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#064e3b] disabled:opacity-60 whitespace-nowrap"
+            className="min-h-10 rounded-md border border-[#d5a62e]/30 bg-gradient-to-r from-[#087a56] to-[#043927] px-5 py-2 text-xs font-semibold text-white transition-all hover:from-[#043927] hover:to-[#6b0f24] disabled:opacity-60 whitespace-nowrap"
           >
             {isSaving ? "Saving..." : isEditing ? "Save Changes" : "Create Administrator"}
           </button>

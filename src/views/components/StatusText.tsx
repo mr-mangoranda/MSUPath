@@ -9,7 +9,7 @@ interface StatusTextProps {
 const STATUS_STYLES: Record<ProgramStatus, { text: string; icon: typeof CheckCircle2 }> = {
   verified: { text: "text-[#087a56]", icon: CheckCircle2 },
   pending_verification: { text: "text-[#92400e]", icon: Clock3 },
-  archived: { text: "text-[#62716a]", icon: Archive },
+  archived: { text: "text-[#5d6a64]", icon: Archive },
 };
 
 export function StatusText({ status }: StatusTextProps) {

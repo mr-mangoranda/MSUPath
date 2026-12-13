@@ -37,12 +37,16 @@ export function AdminSaseView() {
       breadcrumb="Admin Portal / Guidance"
       title="SASE Guidance Settings"
     >
-      <div className="max-w-2xl rounded-lg border border-[#d8e4da] bg-white p-6 sm:p-8">
-        <div className="border-b border-[#d8e4da] pb-4">
-          <h2 className="text-base font-bold text-[#064e3b]">
-            Student Guidance & Disclaimer Controls
+      <div className="editorial-surface relative max-w-2xl overflow-hidden rounded-xl p-6 sm:p-8">
+        <div
+          aria-hidden="true"
+          className="absolute top-0 right-6 left-6 h-[3px] rounded-b bg-gradient-to-r from-[#087a56] via-[#d5a62e] to-[#6b0f24]"
+        />
+        <div className="border-b border-[#dfd8cb] pb-4">
+          <h2 className="font-editorial text-xl font-bold text-[#043927]">
+            Student Guidance &amp; Disclaimer Controls
           </h2>
-          <p className="mt-1 text-xs leading-relaxed text-[#62716a]">
+          <p className="mt-1 text-xs leading-relaxed text-[#5d6a64]">
             Configure how the SASE recommendation tool presents guidance and official verification
             notices to students on the public explorer.
           </p>
@@ -50,13 +54,13 @@ export function AdminSaseView() {
 
         {isLoading ? (
           <div className="mt-6 space-y-4">
-            <div className="h-10 rounded bg-[#f2f6f2]" />
-            <div className="h-10 rounded bg-[#f2f6f2]" />
-            <div className="h-24 rounded bg-[#f2f6f2]" />
+            <div className="h-10 rounded bg-[#f4efe6]" />
+            <div className="h-10 rounded bg-[#f4efe6]" />
+            <div className="h-24 rounded bg-[#f4efe6]" />
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-5" noValidate>
-            <label className="flex items-start gap-3 rounded-md border border-[#d8e4da] bg-[#f8faf7] p-4">
+            <label className="flex items-start gap-3 rounded-md border border-[#dfd8cb] bg-[#fbf9f5] p-4">
               <input
                 type="checkbox"
                 checked={enabled}
@@ -64,10 +68,10 @@ export function AdminSaseView() {
                 className="mt-0.5 h-4 w-4 accent-[#087a56]"
               />
               <span className="text-xs leading-relaxed">
-                <strong className="block font-semibold text-[#064e3b]">
+                <strong className="block font-semibold text-[#043927]">
                   Enable SASE guidance tool on public explorer
                 </strong>
-                <span className="text-[#62716a]">
+                <span className="text-[#5d6a64]">
                   Allow students to generate category-based illustrative shortlists.
                 </span>
               </span>
@@ -86,7 +90,7 @@ export function AdminSaseView() {
                 step="any"
                 value={minimumNoticeScore}
                 onChange={(e) => setMinimumNoticeScore(e.target.value)}
-                className="min-h-11 w-full rounded-md border border-[#d8e4da] bg-white px-3.5 py-2.5 font-mono text-sm text-[#17251f] tabular-nums focus:border-[#087a56] focus:outline-none"
+                className="min-h-11 w-full rounded-md border border-[#dfd8cb] bg-white px-3.5 py-2.5 font-mono text-sm text-[#17201c] tabular-nums focus:border-[#087a56] focus:outline-none"
               />
             </FormField>
 
@@ -96,7 +100,7 @@ export function AdminSaseView() {
                 type="text"
                 value={guidanceHeadline}
                 onChange={(e) => setGuidanceHeadline(e.target.value)}
-                className="min-h-11 w-full rounded-md border border-[#d8e4da] bg-white px-3.5 py-2.5 text-sm text-[#17251f] focus:border-[#087a56] focus:outline-none"
+                className="min-h-11 w-full rounded-md border border-[#dfd8cb] bg-white px-3.5 py-2.5 text-sm text-[#17201c] focus:border-[#087a56] focus:outline-none"
               />
             </FormField>
 
@@ -106,7 +110,7 @@ export function AdminSaseView() {
                 rows={3}
                 value={guidanceSummary}
                 onChange={(e) => setGuidanceSummary(e.target.value)}
-                className="w-full rounded-md border border-[#d8e4da] bg-white px-3.5 py-2.5 text-sm text-[#17251f] focus:border-[#087a56] focus:outline-none"
+                className="w-full rounded-md border border-[#dfd8cb] bg-white px-3.5 py-2.5 text-sm text-[#17201c] focus:border-[#087a56] focus:outline-none"
               />
             </FormField>
 
@@ -116,14 +120,14 @@ export function AdminSaseView() {
                 rows={2}
                 value={disclaimer}
                 onChange={(e) => setDisclaimer(e.target.value)}
-                className="w-full rounded-md border border-[#d8e4da] bg-white px-3.5 py-2.5 text-sm text-[#17251f] focus:border-[#087a56] focus:outline-none"
+                className="w-full rounded-md border border-[#dfd8cb] bg-white px-3.5 py-2.5 text-sm text-[#17201c] focus:border-[#087a56] focus:outline-none"
               />
             </FormField>
 
             {error && (
               <p
                 role="alert"
-                className="rounded-md border border-[#e3c6ce] bg-[#f4e9ed] px-3.5 py-2.5 text-xs font-medium text-[#800020]"
+                className="rounded-md border border-[#800020]/25 bg-[#f8ecef] px-3.5 py-2.5 text-xs font-medium text-[#800020]"
               >
                 {error}
               </p>
@@ -132,14 +136,14 @@ export function AdminSaseView() {
             {savedMessage && (
               <p
                 role="status"
-                className="rounded-md border border-[#cfe0d2] bg-[#e8f1ea] px-3.5 py-2.5 text-xs font-medium text-[#064e3b]"
+                className="rounded-md border border-[#087a56]/30 bg-[#e9f0eb] px-3.5 py-2.5 text-xs font-medium text-[#043927]"
               >
                 {savedMessage}
               </p>
             )}
 
-            <div className="flex items-center justify-between gap-4 border-t border-[#d8e4da] pt-4">
-              <span className="font-mono text-[11px] text-[#62716a] tabular-nums">
+            <div className="flex items-center justify-between gap-4 border-t border-[#dfd8cb] pt-4">
+              <span className="font-mono text-[11px] text-[#5d6a64] tabular-nums">
                 {config?.updatedAt
                   ? `Last saved ${new Date(config.updatedAt).toLocaleString()}`
                   : ""}
@@ -147,7 +151,7 @@ export function AdminSaseView() {
               <button
                 type="submit"
                 disabled={isSaving}
-                className="min-h-10 rounded-md bg-[#087a56] px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#064e3b] disabled:opacity-60 whitespace-nowrap"
+                className="min-h-10 rounded-md border border-[#d5a62e]/30 bg-gradient-to-r from-[#087a56] to-[#043927] px-5 py-2 text-xs font-semibold text-white transition-all hover:from-[#043927] hover:to-[#6b0f24] disabled:opacity-60 whitespace-nowrap"
               >
                 {isSaving ? "Saving..." : "Save Settings"}
               </button>

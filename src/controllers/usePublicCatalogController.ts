@@ -24,12 +24,15 @@ function parseScoreField(raw: FormDataEntryValue | null, max: number): number | 
   return parsed;
 }
 
+export const PROGRAMS_PAGE_SIZE = 9;
+
 export function usePublicCatalogController() {
   const [programs, setPrograms] = useState<ProgramRecord[]>([]);
   const [saseConfig, setSaseConfig] = useState<SaseConfig | null>(null);
-  const [category, setCategory] = useState<"All" | Category>("All");
-  const [degree, setDegree] = useState<"All" | DegreeType>("All");
-  const [query, setQuery] = useState("");
+  const [category, setCategoryState] = useState<"All" | Category>("All");
+  const [degree, setDegreeState] = useState<"All" | DegreeType>("All");
+  const [query, setQueryState] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
   const [selectedProgram, setSelectedProgram] = useState<ProgramRecord | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
   const [formError, setFormError] = useState("");
@@ -58,10 +61,38 @@ export function usePublicCatalogController() {
     [programs, query, category, degree],
   );
 
+  const totalPages = Math.max(1, Math.ceil(visiblePrograms.length / PROGRAMS_PAGE_SIZE));
+  const safeCurrentPage = Math.min(currentPage, totalPages);
+  const pageStartIndex = (safeCurrentPage - 1) * PROGRAMS_PAGE_SIZE;
+
+  const paginatedPrograms = useMemo(
+    () => visiblePrograms.slice(pageStartIndex, pageStartIndex + PROGRAMS_PAGE_SIZE),
+    [visiblePrograms, pageStartIndex],
+  );
+
+  const pageRangeStart = visiblePrograms.length === 0 ? 0 : pageStartIndex + 1;
+  const pageRangeEnd = Math.min(pageStartIndex + PROGRAMS_PAGE_SIZE, visiblePrograms.length);
+
+  const setCategory = (next: "All" | Category) => {
+    setCategoryState(next);
+    setCurrentPage(1);
+  };
+
+  const setDegree = (next: "All" | DegreeType) => {
+    setDegreeState(next);
+    setCurrentPage(1);
+  };
+
+  const setQuery = (next: string) => {
+    setQueryState(next);
+    setCurrentPage(1);
+  };
+
   const clearFilters = () => {
-    setCategory("All");
-    setDegree("All");
-    setQuery("");
+    setCategoryState("All");
+    setDegreeState("All");
+    setQueryState("");
+    setCurrentPage(1);
   };
 
   const submitRecommendation = async (event: FormEvent<HTMLFormElement>) => {
@@ -157,6 +188,12 @@ export function usePublicCatalogController() {
   return {
     programs,
     visiblePrograms,
+    paginatedPrograms,
+    currentPage: safeCurrentPage,
+    setCurrentPage,
+    totalPages,
+    pageRangeStart,
+    pageRangeEnd,
     saseConfig,
     category,
     setCategory,

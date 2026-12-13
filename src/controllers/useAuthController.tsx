@@ -78,7 +78,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         });
         setToken(session.token);
         setAdmin(session.admin);
-        setAuthStatus({ mode: "login", configuredEmail: session.admin.email });
+        setAuthStatus({ mode: "login", configuredEmail: null });
         return true;
       } catch (err) {
         const message = err instanceof Error ? err.message : "Unable to initialize admin account.";

@@ -21,12 +21,12 @@ export function ConfirmModal({
 }: ConfirmModalProps) {
   return (
     <ModalDialog open={open} title={title} onClose={onClose}>
-      <p className="text-sm leading-relaxed text-[#62716a]">{message}</p>
-      <div className="mt-6 flex items-center justify-end gap-3 border-t border-[#d8e4da] pt-4">
+      <p className="text-sm leading-relaxed text-[#5d6a64]">{message}</p>
+      <div className="mt-6 flex items-center justify-end gap-3 border-t border-[#dfd8cb] pt-4">
         <button
           type="button"
           onClick={onClose}
-          className="min-h-10 rounded-md border border-[#d8e4da] px-4 py-2 text-xs font-semibold text-[#17251f] transition-colors hover:bg-[#f2f6f2] whitespace-nowrap"
+          className="min-h-10 rounded-md border border-[#dfd8cb] bg-white px-4 py-2 text-xs font-semibold text-[#17201c] transition-colors hover:bg-[#f4efe6] whitespace-nowrap"
         >
           Cancel
         </button>
@@ -34,7 +34,7 @@ export function ConfirmModal({
           type="button"
           disabled={isBusy}
           onClick={onConfirm}
-          className="min-h-10 rounded-md bg-[#800020] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#600018] disabled:opacity-60 whitespace-nowrap"
+          className="min-h-10 rounded-md bg-gradient-to-r from-[#800020] to-[#4a0817] px-4 py-2 text-xs font-semibold text-white transition-all hover:opacity-95 disabled:opacity-60 whitespace-nowrap"
         >
           {isBusy ? "Processing..." : confirmLabel}
         </button>

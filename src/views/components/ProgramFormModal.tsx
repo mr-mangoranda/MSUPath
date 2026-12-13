@@ -365,7 +365,7 @@ export function ProgramFormModal({
         <div
           role="tablist"
           aria-label="Program configuration sections"
-          className="mb-5 grid grid-cols-3 gap-1 rounded-lg bg-[#f2f6f2] p-1"
+          className="mb-5 grid grid-cols-3 gap-1 rounded-lg border border-[#dfd8cb] bg-[#f4efe6] p-1"
         >
           {(
             [
@@ -385,10 +385,10 @@ export function ProgramFormModal({
                 setCourseFeedback("");
                 setActiveTab(tabKey);
               }}
-              className={`min-h-9 rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+              className={`min-h-9 rounded-md px-2.5 py-1.5 text-xs font-semibold transition-all whitespace-nowrap ${
                 activeTab === tabKey
-                  ? "bg-white text-[#064e3b] shadow-xs"
-                  : "text-[#62716a] hover:text-[#064e3b]"
+                  ? "bg-white text-[#043927] shadow-xs"
+                  : "text-[#5d6a64] hover:text-[#043927]"
               }`}
             >
               {label}
@@ -406,7 +406,7 @@ export function ProgramFormModal({
               value={values.name}
               onChange={(e) => setValues((prev) => ({ ...prev, name: e.target.value }))}
               placeholder="e.g. Bachelor of Science in Computer Science"
-              className="w-full rounded-md border border-[#d8e4da] bg-white px-3.5 py-2.5 text-sm text-[#17251f] focus:border-[#087a56] focus:outline-none"
+              className="w-full rounded-md border border-[#dfd8cb] bg-white px-3.5 py-2.5 text-sm text-[#17201c] focus:border-[#087a56] focus:outline-none"
               required
             />
           </FormField>
@@ -419,7 +419,7 @@ export function ProgramFormModal({
                 onChange={(e) =>
                   setValues((prev) => ({ ...prev, category: e.target.value as Category }))
                 }
-                className="w-full rounded-md border border-[#d8e4da] bg-white px-3.5 py-2.5 text-sm text-[#17251f] focus:border-[#087a56] focus:outline-none"
+                className="w-full rounded-md border border-[#dfd8cb] bg-white px-3.5 py-2.5 text-sm text-[#17201c] focus:border-[#087a56] focus:outline-none"
               >
                 {CATEGORIES.map((item) => (
                   <option key={item.name} value={item.name}>
@@ -436,7 +436,7 @@ export function ProgramFormModal({
                 onChange={(e) =>
                   setValues((prev) => ({ ...prev, degree: e.target.value as DegreeType }))
                 }
-                className="w-full rounded-md border border-[#d8e4da] bg-white px-3.5 py-2.5 text-sm text-[#17251f] focus:border-[#087a56] focus:outline-none"
+                className="w-full rounded-md border border-[#dfd8cb] bg-white px-3.5 py-2.5 text-sm text-[#17201c] focus:border-[#087a56] focus:outline-none"
               >
                 {DEGREE_TYPES.map((degree) => (
                   <option key={degree} value={degree}>
@@ -454,7 +454,7 @@ export function ProgramFormModal({
               onChange={(e) =>
                 setValues((prev) => ({ ...prev, status: e.target.value as ProgramStatus }))
               }
-              className="w-full rounded-md border border-[#d8e4da] bg-white px-3.5 py-2.5 text-sm text-[#17251f] focus:border-[#087a56] focus:outline-none"
+              className="w-full rounded-md border border-[#dfd8cb] bg-white px-3.5 py-2.5 text-sm text-[#17201c] focus:border-[#087a56] focus:outline-none"
             >
               <option value="verified">Verified — visible on student explorer</option>
               <option value="pending_verification">
@@ -475,7 +475,7 @@ export function ProgramFormModal({
               value={values.description}
               onChange={(e) => setValues((prev) => ({ ...prev, description: e.target.value }))}
               placeholder="Summarize core focus areas and career directions..."
-              className="w-full rounded-md border border-[#d8e4da] bg-white px-3.5 py-2.5 text-sm text-[#17251f] focus:border-[#087a56] focus:outline-none"
+              className="w-full rounded-md border border-[#dfd8cb] bg-white px-3.5 py-2.5 text-sm text-[#17201c] focus:border-[#087a56] focus:outline-none"
               required
             />
           </FormField>
@@ -491,13 +491,13 @@ export function ProgramFormModal({
               value={careersDraft}
               onChange={(e) => setCareersDraft(e.target.value)}
               placeholder="e.g. Structural Engineer, Construction Project Engineer, Water Resources Engineer"
-              className="w-full rounded-md border border-[#d8e4da] bg-white px-3.5 py-2 text-sm text-[#17251f] focus:border-[#087a56] focus:outline-none"
+              className="w-full rounded-md border border-[#dfd8cb] bg-white px-3.5 py-2 text-sm text-[#17201c] focus:border-[#087a56] focus:outline-none"
             />
           </FormField>
 
-          <div className="border-t border-[#d8e4da] pt-4">
-            <p className="text-xs font-semibold text-[#064e3b]">SASE Score Requirements (Optional)</p>
-            <p className="mt-0.5 text-[11px] text-[#62716a]">
+          <div className="border-t border-[#dfd8cb] pt-4">
+            <p className="text-xs font-semibold text-[#043927]">SASE Score Requirements (Optional)</p>
+            <p className="mt-0.5 text-[11px] text-[#5d6a64]">
               Set minimum required scores (e.g. SASE 100, Math 15, Science 20). Leave blank if not
               required.
             </p>
@@ -516,7 +516,7 @@ export function ProgramFormModal({
                     setThresholds((prev) => ({ ...prev, minSaseScore: e.target.value }))
                   }
                   placeholder="No minimum (e.g. 100)"
-                  className="w-full rounded-md border border-[#d8e4da] bg-white px-3.5 py-2 font-mono text-sm text-[#17251f] tabular-nums focus:border-[#087a56] focus:outline-none"
+                  className="w-full rounded-md border border-[#dfd8cb] bg-white px-3.5 py-2 font-mono text-sm text-[#17201c] tabular-nums focus:border-[#087a56] focus:outline-none"
                 />
               </FormField>
 
@@ -534,7 +534,7 @@ export function ProgramFormModal({
                       setThresholds((prev) => ({ ...prev, minAptitude: e.target.value }))
                     }
                     placeholder="Optional"
-                    className="w-full rounded-md border border-[#d8e4da] bg-white px-3.5 py-2 font-mono text-sm text-[#17251f] tabular-nums focus:border-[#087a56] focus:outline-none"
+                    className="w-full rounded-md border border-[#dfd8cb] bg-white px-3.5 py-2 font-mono text-sm text-[#17201c] tabular-nums focus:border-[#087a56] focus:outline-none"
                   />
                 </FormField>
                 <FormField id="program-min-english" label="Min. English (0–80)">
@@ -550,7 +550,7 @@ export function ProgramFormModal({
                       setThresholds((prev) => ({ ...prev, minEnglish: e.target.value }))
                     }
                     placeholder="Optional"
-                    className="w-full rounded-md border border-[#d8e4da] bg-white px-3.5 py-2 font-mono text-sm text-[#17251f] tabular-nums focus:border-[#087a56] focus:outline-none"
+                    className="w-full rounded-md border border-[#dfd8cb] bg-white px-3.5 py-2 font-mono text-sm text-[#17201c] tabular-nums focus:border-[#087a56] focus:outline-none"
                   />
                 </FormField>
                 <FormField id="program-min-math" label="Min. Math (0–40)">
@@ -566,7 +566,7 @@ export function ProgramFormModal({
                       setThresholds((prev) => ({ ...prev, minMath: e.target.value }))
                     }
                     placeholder="e.g. 15"
-                    className="w-full rounded-md border border-[#d8e4da] bg-white px-3.5 py-2 font-mono text-sm text-[#17251f] tabular-nums focus:border-[#087a56] focus:outline-none"
+                    className="w-full rounded-md border border-[#dfd8cb] bg-white px-3.5 py-2 font-mono text-sm text-[#17201c] tabular-nums focus:border-[#087a56] focus:outline-none"
                   />
                 </FormField>
                 <FormField id="program-min-science" label="Min. Science (0–30)">
@@ -582,7 +582,7 @@ export function ProgramFormModal({
                       setThresholds((prev) => ({ ...prev, minScience: e.target.value }))
                     }
                     placeholder="e.g. 20"
-                    className="w-full rounded-md border border-[#d8e4da] bg-white px-3.5 py-2 font-mono text-sm text-[#17251f] tabular-nums focus:border-[#087a56] focus:outline-none"
+                    className="w-full rounded-md border border-[#dfd8cb] bg-white px-3.5 py-2 font-mono text-sm text-[#17201c] tabular-nums focus:border-[#087a56] focus:outline-none"
                   />
                 </FormField>
               </div>
@@ -592,24 +592,24 @@ export function ProgramFormModal({
           {error && (
             <p
               role="alert"
-              className="rounded-md border border-[#e3c6ce] bg-[#f4e9ed] px-3.5 py-2.5 text-xs font-medium text-[#800020]"
+              className="rounded-md border border-[#800020]/25 bg-[#f8ecef] px-3.5 py-2.5 text-xs font-medium text-[#800020]"
             >
               {error}
             </p>
           )}
 
-          <div className="mt-2 flex items-center justify-end gap-3 border-t border-[#d8e4da] pt-4">
+          <div className="mt-2 flex items-center justify-end gap-3 border-t border-[#dfd8cb] pt-4">
             <button
               type="button"
               onClick={onClose}
-              className="min-h-10 rounded-md border border-[#d8e4da] px-4 py-2 text-xs font-semibold text-[#17251f] transition-colors hover:bg-[#f2f6f2] whitespace-nowrap"
+              className="min-h-10 rounded-md border border-[#dfd8cb] bg-white px-4 py-2 text-xs font-semibold text-[#17201c] transition-colors hover:bg-[#f4efe6] whitespace-nowrap"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSaving}
-              className="min-h-10 rounded-md bg-[#087a56] px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#064e3b] disabled:opacity-60 whitespace-nowrap"
+              className="min-h-10 rounded-md border border-[#d5a62e]/30 bg-gradient-to-r from-[#087a56] to-[#043927] px-5 py-2 text-xs font-semibold text-white transition-all hover:from-[#043927] hover:to-[#6b0f24] disabled:opacity-60 whitespace-nowrap"
             >
               {isSaving ? "Saving..." : program ? "Save Changes" : "Create Program"}
             </button>
@@ -619,10 +619,10 @@ export function ProgramFormModal({
 
       {activeTab === "rules" && program && (
         <form onSubmit={(e) => void handleSaveScoreRule(e)} className="flex flex-col gap-4" noValidate>
-          <p className="text-xs leading-relaxed text-[#62716a]">
+          <p className="text-xs leading-relaxed text-[#5d6a64]">
             Configure SASE item cutoffs (out of 180 total) and percentage-normalized weights used by
             the recommendation engine. Weights must total exactly{" "}
-            <span className="font-mono font-semibold text-[#064e3b]">1.00</span>.
+            <span className="font-mono font-semibold text-[#043927]">1.00</span>.
           </p>
 
           <FormField id="rule-min-total" label="Minimum Total SASE Score (0–180)">
@@ -636,7 +636,7 @@ export function ProgramFormModal({
               onChange={(e) =>
                 setRuleValues((prev) => ({ ...prev, minTotalScore: Number(e.target.value) || 0 }))
               }
-              className="w-full rounded-md border border-[#d8e4da] bg-white px-3.5 py-2 font-mono text-sm text-[#17251f] tabular-nums focus:border-[#087a56] focus:outline-none"
+              className="w-full rounded-md border border-[#dfd8cb] bg-white px-3.5 py-2 font-mono text-sm text-[#17201c] tabular-nums focus:border-[#087a56] focus:outline-none"
             />
           </FormField>
 
@@ -652,7 +652,7 @@ export function ProgramFormModal({
                 onChange={(e) =>
                   setRuleValues((prev) => ({ ...prev, minMath: Number(e.target.value) || 0 }))
                 }
-                className="w-full rounded-md border border-[#d8e4da] bg-white px-3.5 py-2 font-mono text-sm text-[#17251f] tabular-nums focus:border-[#087a56] focus:outline-none"
+                className="w-full rounded-md border border-[#dfd8cb] bg-white px-3.5 py-2 font-mono text-sm text-[#17201c] tabular-nums focus:border-[#087a56] focus:outline-none"
               />
             </FormField>
             <FormField id="rule-min-science" label="Min. Science (0–30)">
@@ -666,7 +666,7 @@ export function ProgramFormModal({
                 onChange={(e) =>
                   setRuleValues((prev) => ({ ...prev, minScience: Number(e.target.value) || 0 }))
                 }
-                className="w-full rounded-md border border-[#d8e4da] bg-white px-3.5 py-2 font-mono text-sm text-[#17251f] tabular-nums focus:border-[#087a56] focus:outline-none"
+                className="w-full rounded-md border border-[#dfd8cb] bg-white px-3.5 py-2 font-mono text-sm text-[#17201c] tabular-nums focus:border-[#087a56] focus:outline-none"
               />
             </FormField>
             <FormField id="rule-min-english" label="Min. English (0–80)">
@@ -680,7 +680,7 @@ export function ProgramFormModal({
                 onChange={(e) =>
                   setRuleValues((prev) => ({ ...prev, minEnglish: Number(e.target.value) || 0 }))
                 }
-                className="w-full rounded-md border border-[#d8e4da] bg-white px-3.5 py-2 font-mono text-sm text-[#17251f] tabular-nums focus:border-[#087a56] focus:outline-none"
+                className="w-full rounded-md border border-[#dfd8cb] bg-white px-3.5 py-2 font-mono text-sm text-[#17201c] tabular-nums focus:border-[#087a56] focus:outline-none"
               />
             </FormField>
             <FormField id="rule-min-aptitude" label="Min. Aptitude (0–30)">
@@ -694,14 +694,14 @@ export function ProgramFormModal({
                 onChange={(e) =>
                   setRuleValues((prev) => ({ ...prev, minAptitude: Number(e.target.value) || 0 }))
                 }
-                className="w-full rounded-md border border-[#d8e4da] bg-white px-3.5 py-2 font-mono text-sm text-[#17251f] tabular-nums focus:border-[#087a56] focus:outline-none"
+                className="w-full rounded-md border border-[#dfd8cb] bg-white px-3.5 py-2 font-mono text-sm text-[#17201c] tabular-nums focus:border-[#087a56] focus:outline-none"
               />
             </FormField>
           </div>
 
-          <div className="border-t border-[#d8e4da] pt-4">
+          <div className="border-t border-[#dfd8cb] pt-4">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-xs font-semibold text-[#064e3b]">Subject Weights</p>
+              <p className="text-xs font-semibold text-[#043927]">Subject Weights</p>
               <span
                 className={`font-mono text-xs font-semibold tabular-nums ${
                   weightsValid ? "text-[#087a56]" : "text-[#800020]"
@@ -726,7 +726,7 @@ export function ProgramFormModal({
                       weightMath: Number(e.target.value) || 0,
                     }))
                   }
-                  className="w-full rounded-md border border-[#d8e4da] bg-white px-3.5 py-2 font-mono text-sm text-[#17251f] tabular-nums focus:border-[#087a56] focus:outline-none"
+                  className="w-full rounded-md border border-[#dfd8cb] bg-white px-3.5 py-2 font-mono text-sm text-[#17201c] tabular-nums focus:border-[#087a56] focus:outline-none"
                 />
               </FormField>
               <FormField id="rule-w-science" label="Science weight">
@@ -743,7 +743,7 @@ export function ProgramFormModal({
                       weightScience: Number(e.target.value) || 0,
                     }))
                   }
-                  className="w-full rounded-md border border-[#d8e4da] bg-white px-3.5 py-2 font-mono text-sm text-[#17251f] tabular-nums focus:border-[#087a56] focus:outline-none"
+                  className="w-full rounded-md border border-[#dfd8cb] bg-white px-3.5 py-2 font-mono text-sm text-[#17201c] tabular-nums focus:border-[#087a56] focus:outline-none"
                 />
               </FormField>
               <FormField id="rule-w-english" label="English weight">
@@ -760,7 +760,7 @@ export function ProgramFormModal({
                       weightEnglish: Number(e.target.value) || 0,
                     }))
                   }
-                  className="w-full rounded-md border border-[#d8e4da] bg-white px-3.5 py-2 font-mono text-sm text-[#17251f] tabular-nums focus:border-[#087a56] focus:outline-none"
+                  className="w-full rounded-md border border-[#dfd8cb] bg-white px-3.5 py-2 font-mono text-sm text-[#17201c] tabular-nums focus:border-[#087a56] focus:outline-none"
                 />
               </FormField>
               <FormField id="rule-w-aptitude" label="Aptitude weight">
@@ -777,7 +777,7 @@ export function ProgramFormModal({
                       weightAptitude: Number(e.target.value) || 0,
                     }))
                   }
-                  className="w-full rounded-md border border-[#d8e4da] bg-white px-3.5 py-2 font-mono text-sm text-[#17251f] tabular-nums focus:border-[#087a56] focus:outline-none"
+                  className="w-full rounded-md border border-[#dfd8cb] bg-white px-3.5 py-2 font-mono text-sm text-[#17201c] tabular-nums focus:border-[#087a56] focus:outline-none"
                 />
               </FormField>
             </div>
@@ -786,7 +786,7 @@ export function ProgramFormModal({
           {error && (
             <p
               role="alert"
-              className="rounded-md border border-[#e3c6ce] bg-[#f4e9ed] px-3.5 py-2.5 text-xs font-medium text-[#800020]"
+              className="rounded-md border border-[#800020]/25 bg-[#f8ecef] px-3.5 py-2.5 text-xs font-medium text-[#800020]"
             >
               {error}
             </p>
@@ -794,24 +794,24 @@ export function ProgramFormModal({
           {ruleFeedback && (
             <p
               role="status"
-              className="rounded-md border border-[#bfe0c9] bg-[#e8f1ea] px-3.5 py-2.5 text-xs font-medium text-[#064e3b]"
+              className="rounded-md border border-[#087a56]/30 bg-[#e9f0eb] px-3.5 py-2.5 text-xs font-medium text-[#043927]"
             >
               {ruleFeedback}
             </p>
           )}
 
-          <div className="mt-2 flex items-center justify-end gap-3 border-t border-[#d8e4da] pt-4">
+          <div className="mt-2 flex items-center justify-end gap-3 border-t border-[#dfd8cb] pt-4">
             <button
               type="button"
               onClick={onClose}
-              className="min-h-10 rounded-md border border-[#d8e4da] px-4 py-2 text-xs font-semibold text-[#17251f] transition-colors hover:bg-[#f2f6f2] whitespace-nowrap"
+              className="min-h-10 rounded-md border border-[#dfd8cb] bg-white px-4 py-2 text-xs font-semibold text-[#17201c] transition-colors hover:bg-[#f4efe6] whitespace-nowrap"
             >
               Close
             </button>
             <button
               type="submit"
               disabled={isSaving || !weightsValid}
-              className="min-h-10 rounded-md bg-[#087a56] px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#064e3b] disabled:opacity-60 whitespace-nowrap"
+              className="min-h-10 rounded-md border border-[#d5a62e]/30 bg-gradient-to-r from-[#087a56] to-[#043927] px-5 py-2 text-xs font-semibold text-white transition-all hover:from-[#043927] hover:to-[#6b0f24] disabled:opacity-60 whitespace-nowrap"
             >
               {isSaving ? "Saving..." : "Save Score Rules"}
             </button>
@@ -822,17 +822,17 @@ export function ProgramFormModal({
       {activeTab === "courses" && program && (
         <div className="flex flex-col gap-4">
           {programCourses.length > 0 ? (
-            <div className="max-h-52 overflow-y-auto rounded-md border border-[#d8e4da] divide-y divide-[#d8e4da]">
+            <div className="max-h-52 overflow-y-auto rounded-md border border-[#dfd8cb] divide-y divide-[#dfd8cb]">
               {programCourses.map((course) => (
                 <div
                   key={course.id}
                   className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs"
                 >
                   <div className="min-w-0">
-                    <p className="truncate font-semibold text-[#064e3b]">
+                    <p className="truncate font-semibold text-[#043927]">
                       {course.courseCode} — {course.courseTitle}
                     </p>
-                    <p className="mt-0.5 text-[11px] text-[#62716a] tabular-nums">
+                    <p className="mt-0.5 text-[11px] text-[#5d6a64] tabular-nums">
                       Year {course.yearLevel} · {course.semester} · {course.units} units ·{" "}
                       {course.isMajor ? "Major" : "Core"}
                     </p>
@@ -842,7 +842,7 @@ export function ProgramFormModal({
                       type="button"
                       onClick={() => startEditCourse(course)}
                       aria-label={`Edit ${course.courseCode}`}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded border border-[#d8e4da] text-[#064e3b] hover:bg-[#e8f1ea]"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded border border-[#dfd8cb] text-[#043927] hover:bg-[#f4efe6]"
                     >
                       <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
@@ -859,18 +859,18 @@ export function ProgramFormModal({
               ))}
             </div>
           ) : (
-            <p className="rounded-md border border-dashed border-[#d8e4da] px-4 py-5 text-center text-xs text-[#62716a]">
+            <p className="rounded-md border border-dashed border-[#dfd8cb] px-4 py-5 text-center text-xs text-[#5d6a64]">
               No curriculum courses cataloged for this program yet.
             </p>
           )}
 
           <form
             onSubmit={(e) => void handleSaveCourse(e)}
-            className="flex flex-col gap-3 border-t border-[#d8e4da] pt-4"
+            className="flex flex-col gap-3 border-t border-[#dfd8cb] pt-4"
             noValidate
           >
             <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold text-[#064e3b]">
+              <p className="text-xs font-semibold text-[#043927]">
                 {editingCourseId ? "Edit Course Entry" : "Add Curriculum Course"}
               </p>
               {editingCourseId && (
@@ -897,7 +897,7 @@ export function ProgramFormModal({
                     setCourseDraft((prev) => ({ ...prev, courseCode: e.target.value }))
                   }
                   placeholder="e.g. CSC 101"
-                  className="w-full rounded-md border border-[#d8e4da] bg-white px-3 py-2 text-xs text-[#17251f] focus:border-[#087a56] focus:outline-none"
+                  className="w-full rounded-md border border-[#dfd8cb] bg-white px-3 py-2 text-xs text-[#17201c] focus:border-[#087a56] focus:outline-none"
                 />
               </FormField>
               <div className="sm:col-span-2">
@@ -910,7 +910,7 @@ export function ProgramFormModal({
                       setCourseDraft((prev) => ({ ...prev, courseTitle: e.target.value }))
                     }
                     placeholder="e.g. Introduction to Computing"
-                    className="w-full rounded-md border border-[#d8e4da] bg-white px-3 py-2 text-xs text-[#17251f] focus:border-[#087a56] focus:outline-none"
+                    className="w-full rounded-md border border-[#dfd8cb] bg-white px-3 py-2 text-xs text-[#17201c] focus:border-[#087a56] focus:outline-none"
                   />
                 </FormField>
               </div>
@@ -924,7 +924,7 @@ export function ProgramFormModal({
                   onChange={(e) =>
                     setCourseDraft((prev) => ({ ...prev, yearLevel: Number(e.target.value) }))
                   }
-                  className="w-full rounded-md border border-[#d8e4da] bg-white px-3 py-2 text-xs text-[#17251f] focus:border-[#087a56] focus:outline-none"
+                  className="w-full rounded-md border border-[#dfd8cb] bg-white px-3 py-2 text-xs text-[#17201c] focus:border-[#087a56] focus:outline-none"
                 >
                   {[1, 2, 3, 4, 5].map((yr) => (
                     <option key={yr} value={yr}>
@@ -944,7 +944,7 @@ export function ProgramFormModal({
                       semester: e.target.value as SemesterType,
                     }))
                   }
-                  className="w-full rounded-md border border-[#d8e4da] bg-white px-3 py-2 text-xs text-[#17251f] focus:border-[#087a56] focus:outline-none"
+                  className="w-full rounded-md border border-[#dfd8cb] bg-white px-3 py-2 text-xs text-[#17201c] focus:border-[#087a56] focus:outline-none"
                 >
                   {SEMESTER_OPTIONS.map((sem) => (
                     <option key={sem} value={sem}>
@@ -965,19 +965,19 @@ export function ProgramFormModal({
                   onChange={(e) =>
                     setCourseDraft((prev) => ({ ...prev, units: Number(e.target.value) || 1 }))
                   }
-                  className="w-full rounded-md border border-[#d8e4da] bg-white px-3 py-2 font-mono text-xs text-[#17251f] tabular-nums focus:border-[#087a56] focus:outline-none"
+                  className="w-full rounded-md border border-[#dfd8cb] bg-white px-3 py-2 font-mono text-xs text-[#17201c] tabular-nums focus:border-[#087a56] focus:outline-none"
                 />
               </FormField>
             </div>
 
-            <label className="inline-flex items-center gap-2 text-xs text-[#17251f]">
+            <label className="inline-flex items-center gap-2 text-xs text-[#17201c]">
               <input
                 type="checkbox"
                 checked={courseDraft.isMajor}
                 onChange={(e) =>
                   setCourseDraft((prev) => ({ ...prev, isMajor: e.target.checked }))
                 }
-                className="h-4 w-4 rounded border-[#d8e4da] accent-[#087a56]"
+                className="h-4 w-4 rounded border-[#dfd8cb] accent-[#087a56]"
               />
               Major / specialization subject
             </label>
@@ -985,7 +985,7 @@ export function ProgramFormModal({
             {error && (
               <p
                 role="alert"
-                className="rounded-md border border-[#e3c6ce] bg-[#f4e9ed] px-3.5 py-2.5 text-xs font-medium text-[#800020]"
+                className="rounded-md border border-[#800020]/25 bg-[#f8ecef] px-3.5 py-2.5 text-xs font-medium text-[#800020]"
               >
                 {error}
               </p>
@@ -993,24 +993,24 @@ export function ProgramFormModal({
             {courseFeedback && (
               <p
                 role="status"
-                className="rounded-md border border-[#bfe0c9] bg-[#e8f1ea] px-3.5 py-2.5 text-xs font-medium text-[#064e3b]"
+                className="rounded-md border border-[#087a56]/30 bg-[#e9f0eb] px-3.5 py-2.5 text-xs font-medium text-[#043927]"
               >
                 {courseFeedback}
               </p>
             )}
 
-            <div className="mt-1 flex items-center justify-end gap-3 border-t border-[#d8e4da] pt-4">
+            <div className="mt-1 flex items-center justify-end gap-3 border-t border-[#dfd8cb] pt-4">
               <button
                 type="button"
                 onClick={onClose}
-                className="min-h-10 rounded-md border border-[#d8e4da] px-4 py-2 text-xs font-semibold text-[#17251f] transition-colors hover:bg-[#f2f6f2] whitespace-nowrap"
+                className="min-h-10 rounded-md border border-[#dfd8cb] bg-white px-4 py-2 text-xs font-semibold text-[#17201c] transition-colors hover:bg-[#f4efe6] whitespace-nowrap"
               >
                 Close
               </button>
               <button
                 type="submit"
                 disabled={isSaving}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-md bg-[#087a56] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#064e3b] disabled:opacity-60 whitespace-nowrap"
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-[#d5a62e]/30 bg-gradient-to-r from-[#087a56] to-[#043927] px-4 py-2 text-xs font-semibold text-white transition-all hover:from-[#043927] hover:to-[#6b0f24] disabled:opacity-60 whitespace-nowrap"
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 {isSaving

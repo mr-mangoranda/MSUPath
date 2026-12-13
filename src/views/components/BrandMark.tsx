@@ -20,16 +20,16 @@ export function BrandMark({
       />
       <span className="flex flex-col text-left leading-none">
         <strong
-          className={`text-xl font-bold tracking-tight whitespace-nowrap ${
-            light ? "text-white" : "text-[#064e3b]"
+          className={`font-editorial text-[22px] font-bold tracking-[-0.02em] whitespace-nowrap ${
+            light ? "text-white" : "text-[#043927]"
           }`}
         >
           MSUPath
         </strong>
         {subtitle && (
           <small
-            className={`mt-1 text-[9px] font-semibold tracking-[0.13em] whitespace-nowrap ${
-              light ? "text-[#bcd1c2]" : "text-[#62716a]"
+            className={`mt-1 text-[9px] font-semibold tracking-[0.16em] whitespace-nowrap ${
+              light ? "text-[#e6c66d]" : "text-[#5d6a64]"
             }`}
           >
             {subtitle}

@@ -1,6 +1,9 @@
-import { AlertCircle, CheckCircle2, Info } from "lucide-react";
+import { AlertCircle, CheckCircle2, ChevronLeft, ChevronRight, Info } from "lucide-react";
 import { useEffect, useState } from "react";
-import { usePublicCatalogController } from "../../controllers/usePublicCatalogController";
+import {
+  PROGRAMS_PAGE_SIZE,
+  usePublicCatalogController,
+} from "../../controllers/usePublicCatalogController";
 import {
   CATEGORIES,
   SASE_SUBTEST_MAX,
@@ -21,7 +24,26 @@ function scrollToSection(id: string) {
   document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
-function Brand({ light = false }: { light?: boolean }) {
+function getPaginationItems(currentPage: number, totalPages: number): Array<number | "ellipsis"> {
+  if (totalPages <= 7) {
+    return Array.from({ length: totalPages }, (_, index) => index + 1);
+  }
+
+  const items: Array<number | "ellipsis"> = [1];
+  const left = Math.max(2, currentPage - 1);
+  const right = Math.min(totalPages - 1, currentPage + 1);
+
+  if (left > 2) items.push("ellipsis");
+  for (let page = left; page <= right; page += 1) {
+    items.push(page);
+  }
+  if (right < totalPages - 1) items.push("ellipsis");
+  items.push(totalPages);
+
+  return items;
+}
+
+function Brand({ light = false, compact = false }: { light?: boolean; compact?: boolean }) {
   return (
     <button
       className={`brand ${light ? "brand--light" : ""}`}
@@ -31,7 +53,7 @@ function Brand({ light = false }: { light?: boolean }) {
       <img src={UNIPATH_ASSETS.technology} alt="" />
       <span>
         <strong>MSUPath</strong>
-        <small>YOUR FUTURE · YOUR PATH</small>
+        {!compact && <small>YOUR FUTURE · YOUR PATH</small>}
       </span>
     </button>
   );
@@ -58,6 +80,12 @@ function SectionHeading({
 export function StudentExplorerView() {
   const {
     visiblePrograms,
+    paginatedPrograms,
+    currentPage,
+    setCurrentPage,
+    totalPages,
+    pageRangeStart,
+    pageRangeEnd,
     saseConfig,
     category,
     setCategory,
@@ -144,6 +172,15 @@ export function StudentExplorerView() {
     scrollToSection("programs");
   };
 
+  const handlePageChange = (nextPage: number) => {
+    const clamped = Math.max(1, Math.min(nextPage, totalPages));
+    if (clamped === currentPage) return;
+    setCurrentPage(clamped);
+    scrollToSection("programs");
+  };
+
+  const paginationItems = getPaginationItems(currentPage, totalPages);
+
   const saseEnabled = saseConfig?.enabled ?? true;
 
   const scopedEngineMatches = recommendations
@@ -163,7 +200,7 @@ export function StudentExplorerView() {
     <div id="top">
       <header className="site-header">
         <div className="header-inner">
-          <Brand />
+          <Brand compact />
           <nav className="desktop-nav" aria-label="Primary navigation">
             {navItems.map(([label, id]) => (
               <button
@@ -221,7 +258,7 @@ export function StudentExplorerView() {
           <div className="container hero-grid">
             <div className="hero-copy reveal">
               <p className="hero-eyebrow">
-                <span /> EXPLORE YOUR FUTURE
+                <span aria-hidden="true" /> Mindanao State University · Main Campus
               </p>
               <h1>
                 Discover Where Your <em>Future</em> Begins.
@@ -239,11 +276,23 @@ export function StudentExplorerView() {
                   Find Your Academic Path
                 </button>
               </div>
-              <p className="hero-note">A clearer way to explore what comes next.</p>
+              <p className="hero-note">
+                <span>A clearer way to explore what comes next</span>
+                <span className="hero-note-sep" aria-hidden="true">
+                  ·
+                </span>
+                <span>Marawi City, Philippines</span>
+              </p>
             </div>
             <figure className="campus reveal reveal--delay">
-              <div className="campus-index">01</div>
-              <img src={UNIPATH_ASSETS.campusHero} alt="Aerial landscape view of MSU Main Campus" />
+              <div className="campus-index">MSU · MARAWI</div>
+              <div className="campus-media">
+                <img
+                  src={UNIPATH_ASSETS.campusHero}
+                  alt="Aerial landscape view of MSU Main Campus"
+                />
+                <div className="campus-scrim" aria-hidden="true" />
+              </div>
               <figcaption>
                 <img src={UNIPATH_ASSETS.campusEmblem} alt="" />
                 <span>MSU Main Campus · Marawi City</span>
@@ -274,7 +323,7 @@ export function StudentExplorerView() {
         <section id="paths" className="section paths-section">
           <div className="container">
             <SectionHeading
-              eyebrow="01 / EXPLORE YOUR POSSIBILITIES"
+              eyebrow="Chapter I · Academic Paths"
               title="Find Your Academic Path"
               copy="Choose an area that interests you. Your selection will instantly shape the program results below."
             />
@@ -296,7 +345,9 @@ export function StudentExplorerView() {
                   aria-pressed={category === item.name}
                 >
                   <span className="category-number">0{index + 1}</span>
-                  <img src={item.icon} alt="" />
+                  <div className="category-card-icon">
+                    <img src={item.icon} alt="" />
+                  </div>
                   <h3>{item.name}</h3>
                   <p>{item.description}</p>
                   <strong>
@@ -311,7 +362,7 @@ export function StudentExplorerView() {
         <section id="programs" className="section programs-section">
           <div className="container">
             <SectionHeading
-              eyebrow="02 / YOUR NEXT CHAPTER"
+              eyebrow="Chapter II · Degree Catalog"
               title="Explore Available Programs"
               copy="Search and filter the catalog to discover a direction that feels right for you."
             />
@@ -351,39 +402,101 @@ export function StudentExplorerView() {
             </div>
             <div className="results-toolbar" aria-live="polite">
               <p>
-                <strong>{visiblePrograms.length}</strong>{" "}
-                {visiblePrograms.length === 1 ? "program" : "programs"} found
+                {visiblePrograms.length > PROGRAMS_PAGE_SIZE ? (
+                  <>
+                    Showing{" "}
+                    <strong className="tabular-nums">
+                      {pageRangeStart}–{pageRangeEnd}
+                    </strong>{" "}
+                    of <strong className="tabular-nums">{visiblePrograms.length}</strong> programs
+                  </>
+                ) : (
+                  <>
+                    <strong className="tabular-nums">{visiblePrograms.length}</strong>{" "}
+                    {visiblePrograms.length === 1 ? "program" : "programs"} found
+                  </>
+                )}
               </p>
               {(category !== "All" || degree !== "All" || query) && (
                 <button onClick={clearFilters}>Clear all filters</button>
               )}
             </div>
             {visiblePrograms.length ? (
-              <div className="program-grid">
-                {visiblePrograms.map((program) => {
-                  const courseCount = program.courses?.length ?? 0;
-                  return (
+              <>
+                <div className="program-grid">
+                  {paginatedPrograms.map((program) => {
+                    const courseCount = program.courses?.length ?? 0;
+                    return (
+                      <button
+                        className="program-card"
+                        key={program.id}
+                        onClick={() => setSelectedProgram(program)}
+                      >
+                        <p className="program-category">{program.category}</p>
+                        <h3>{program.name}</h3>
+                        <p>{program.description}</p>
+                        <small>
+                          {program.degree}
+                          {courseCount > 0
+                            ? ` · ${courseCount} ${courseCount === 1 ? "course" : "courses"}`
+                            : ""}
+                        </small>
+                        <strong>
+                          View Program Details <img src={UNIPATH_ASSETS.arrowRight} alt="" />
+                        </strong>
+                      </button>
+                    );
+                  })}
+                </div>
+                {totalPages > 1 && (
+                  <nav className="pagination" aria-label="Program catalog pagination">
                     <button
-                      className="program-card"
-                      key={program.id}
-                      onClick={() => setSelectedProgram(program)}
+                      type="button"
+                      className="pagination-nav"
+                      onClick={() => handlePageChange(currentPage - 1)}
+                      disabled={currentPage <= 1}
                     >
-                      <p className="program-category">{program.category}</p>
-                      <h3>{program.name}</h3>
-                      <p>{program.description}</p>
-                      <small>
-                        {program.degree}
-                        {courseCount > 0
-                          ? ` · ${courseCount} ${courseCount === 1 ? "course" : "courses"}`
-                          : ""}
-                      </small>
-                      <strong>
-                        View Program Details <img src={UNIPATH_ASSETS.arrowRight} alt="" />
-                      </strong>
+                      <ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>Previous</span>
                     </button>
-                  );
-                })}
-              </div>
+
+                    <div className="pagination-pages">
+                      {paginationItems.map((item, index) =>
+                        item === "ellipsis" ? (
+                          <span
+                            key={`ellipsis-${index}`}
+                            className="pagination-ellipsis"
+                            aria-hidden="true"
+                          >
+                            …
+                          </span>
+                        ) : (
+                          <button
+                            key={item}
+                            type="button"
+                            className={`pagination-page ${item === currentPage ? "pagination-page--active" : ""}`}
+                            onClick={() => handlePageChange(item)}
+                            aria-current={item === currentPage ? "page" : undefined}
+                            aria-label={`Page ${item}`}
+                          >
+                            {item}
+                          </button>
+                        ),
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      className="pagination-nav"
+                      onClick={() => handlePageChange(currentPage + 1)}
+                      disabled={currentPage >= totalPages}
+                    >
+                      <span>Next</span>
+                      <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    </button>
+                  </nav>
+                )}
+              </>
             ) : (
               <div className="empty-state">
                 <img src={UNIPATH_ASSETS.search} alt="" />
@@ -402,7 +515,7 @@ export function StudentExplorerView() {
             <div className="container recommendation-grid">
               <div>
                 <SectionHeading
-                  eyebrow="03 / A LITTLE GUIDANCE, A BIG NEXT STEP"
+                  eyebrow="Chapter III · SASE Guidance"
                   title="Find Programs That Match Your Potential"
                   copy="Use your interests and SASE subject scores to evaluate weighted program fit across the catalog."
                 />
@@ -507,17 +620,25 @@ export function StudentExplorerView() {
                 </div>
 
                 <div className="sase-total-readout" aria-live="polite">
-                  <span>
-                    Total SASE Score
-                    <small id="score-help">
-                      Auto-calculated from Aptitude (30) + English (80) + Math (40) + Science (30)
-                    </small>
-                  </span>
-                  <strong>
-                    {hasAnyLiveScore
-                      ? `${liveTotalSase} / ${SASE_SUBTEST_MAX.total} (${livePercent}%)`
-                      : `— / ${SASE_SUBTEST_MAX.total}`}
-                  </strong>
+                  <div className="sase-total-header">
+                    <span>
+                      Total SASE Score
+                      <small id="score-help">
+                        Auto-calculated from Aptitude (30) + English (80) + Math (40) + Science (30)
+                      </small>
+                    </span>
+                    <strong>
+                      {hasAnyLiveScore
+                        ? `${liveTotalSase} / ${SASE_SUBTEST_MAX.total} (${livePercent}%)`
+                        : `— / ${SASE_SUBTEST_MAX.total}`}
+                    </strong>
+                  </div>
+                  <progress
+                    className="sase-meter"
+                    max={SASE_SUBTEST_MAX.total}
+                    value={hasAnyLiveScore ? liveTotalSase : 0}
+                    aria-label="Live SASE total score progress"
+                  />
                 </div>
 
                 <label>
@@ -744,11 +865,18 @@ export function StudentExplorerView() {
 
         <section id="about" className="section about-section">
           <div className="container about-grid">
-            <SectionHeading
-              eyebrow="04 / ABOUT MSUPATH"
-              title="A clearer path to your next chapter."
-              copy="MSUPath brings academic directions and program information into one welcoming space, so students can explore with curiosity and move forward with confidence."
-            />
+            <div>
+              <SectionHeading
+                eyebrow="Chapter IV · About MSUPath"
+                title="A clearer path to your next chapter."
+                copy="MSUPath brings academic directions and program information into one welcoming space, so students can explore with curiosity and move forward with confidence."
+              />
+              <blockquote className="about-pullquote">
+                “Every degree begins with informed curiosity—bringing official pathways, curricula,
+                and SASE guidance together in one serene academic guide.”
+                <cite>Mindanao State University · Marawi City</cite>
+              </blockquote>
+            </div>
             <div className="editorial-steps">
               {[
                 [
